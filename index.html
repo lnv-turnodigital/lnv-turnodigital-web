@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LNV TurnoDigital — Portal del Estudiante | IESTP «Luis Negreiros Vega»</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6F9;
+      color: #1B2738;
+    }
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-lnv-navy selection:text-white">
+
+  <!-- ENCABEZADO PÚBLICO DEL ESTUDIANTE (SIN OPCIONES ADMINISTRATIVAS) -->
+  <header class="bg-lnv-navy text-white shadow-sm sticky top-0 z-30">
+    <div class="h-1.5 w-full bg-lnv-green"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div id="header-crest" class="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center shrink-0 shadow-sm ring-2 ring-white/25"></div>
+
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">
+              IESTP «Luis Negreiros Vega»
+            </h1>
+            <p class="text-xs text-slate-200/90 truncate mt-0.5">
+              LNV TurnoDigital · Atención al Estudiante y Trámites
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-lnv-green opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-lnv-green"></span>
+            </span>
+            <span class="text-white/95">Servicio en línea</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-lnv-navyDeep/80 border border-white/15 text-xs sm:text-sm font-bold font-heading tabular-nums tracking-wide" id="header-clock">
+            --:--:--
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra limpia de 2 secciones para el estudiante (escritorio y móvil) -->
+    <nav class="bg-white border-b border-lnv-border text-lnv-muted" aria-label="Secciones del portal estudiantil">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-1 sm:gap-2" id="student-section-tabs">
+          <button type="button" data-student-tab="solicitar" onclick="switchStudentSection('solicitar')"
+            class="student-tab-btn flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-3 text-xs sm:text-sm font-semibold border-b-[3px] transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+            </svg>
+            <span>Solicita tu turno</span>
+          </button>
+
+          <button type="button" data-student-tab="seguimiento" onclick="switchStudentSection('seguimiento')"
+            class="student-tab-btn flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-3 text-xs sm:text-sm font-semibold border-b-[3px] transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            <span>Mi Turno y Consulta</span>
+            <span id="nav-active-ticket-pill" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full tabular-nums"></span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL: PORTAL DEL ESTUDIANTE (2 SECCIONES) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <section class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-lnv-border pb-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-lnv-greenDark">
+            <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+            Portal de Turnos · Autoservicio Estudiantil
+          </span>
+          <h2 id="student-page-title" class="text-2xl sm:text-[26px] font-extrabold text-lnv-navy tracking-tight mt-1">
+            Saca tu turno de atención
+          </h2>
+          <p id="student-page-subtitle" class="text-sm text-lnv-muted mt-1">
+            Elige la oficina y trámite que necesitas realizar en menos de un minuto.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold text-lnv-navy bg-white border border-lnv-border px-3 py-1.5 rounded-lg shadow-card">
+            <svg class="w-4 h-4 text-lnv-steel" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Turno Nocturno: 6:00 p. m. – 10:15 p. m.</span>
+          </div>
+          <div id="est-active-windows-chip" class="inline-flex items-center gap-1.5 text-xs font-semibold text-lnv-greenDark bg-lnv-greenSoft border border-lnv-greenBorder px-3 py-1.5 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+            <span>3 ventanillas atendiendo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 1: SOLICITA TU TURNO (FORMULARIO LIMPIO Y ENFOCADO) -->
+      <div id="section-solicitar" class="max-w-3xl mx-auto space-y-5">
+        <!-- Alerta clara si la sala está llena o la emisión está pausada -->
+        <div id="est-alert-banner" class="hidden rounded-xl border p-4 flex items-start gap-3"></div>
+
+        <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-lnv-border bg-lnv-bg/60 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-lnv-navy">Completa tu solicitud</h3>
+            <span class="text-xs font-medium text-lnv-muted">Atención por orden de llegada y prioridad</span>
+          </div>
+
+          <form id="ticket-form" class="p-5 sm:p-6 space-y-6" onsubmit="handleGenerateTicket(event)">
+              <div>
+                <div class="flex items-center justify-between mb-2.5">
+                  <label class="text-sm font-semibold text-lnv-ink">
+                    1. ¿A qué oficina te acercas hoy? <span class="text-lnv-red">*</span>
+                  </label>
+                  <span class="text-xs text-lnv-slate">4 áreas administrativas</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="office-grid"></div>
+              </div>
+
+              <div>
+                <label for="tramite-select" class="block text-sm font-semibold text-lnv-ink mb-1.5">
+                  2. Selecciona tu trámite <span class="text-lnv-red">*</span>
+                </label>
+                <select id="tramite-select" required
+                  class="w-full rounded-lg border border-lnv-border bg-white px-3.5 py-2.5 text-sm text-lnv-ink focus:outline-none focus:ring-2 focus:ring-lnv-navy/20 focus:border-lnv-navy transition">
+                </select>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="dni-input" class="block text-sm font-semibold text-lnv-ink">
+                    3. DNI o código de estudiante <span class="text-lnv-red">*</span>
+                  </label>
+                  <span class="text-xs text-lnv-navy font-semibold">Obligatorio · 1 turno activo por DNI</span>
+                </div>
+                <input id="dni-input" type="text" required minlength="6" maxlength="10" inputmode="numeric" autocomplete="off"
+                  placeholder="Ej. 74829104 (mín. 6 caracteres)"
+                  oninput="checkLiveDniStatus()"
+                  class="w-full rounded-lg border border-lnv-border bg-white px-3.5 py-2.5 text-sm text-lnv-ink placeholder:text-lnv-slate/70 focus:outline-none focus:ring-2 focus:ring-lnv-navy/20 focus:border-lnv-navy transition tabular-nums" />
+                <p class="text-xs text-lnv-muted mt-1.5">
+                  Solo puedes tener un turno en curso (en espera o en atención) a la vez con tu DNI o código.
+                </p>
+                <div id="dni-active-warning" class="hidden mt-2.5 rounded-lg border border-amber-300 bg-lnv-amberSoft/80 px-3.5 py-2.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
+              </div>
+
+              <!-- Paso 4: Prioridad de atención (Regular vs Preferencial) -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-sm font-semibold text-lnv-ink">
+                    4. Tipo de atención <span class="text-lnv-red">*</span>
+                  </label>
+                  <span class="text-xs text-lnv-slate">Ley N.° 27408</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="priority-selector-grid">
+                  <button type="button" onclick="selectPriority('REGULAR')" id="prio-btn-regular"
+                    class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-lnv-navy bg-lnv-navySoft/75 ring-1 ring-lnv-navy shadow-sm">
+                    <div class="w-9 h-9 rounded-lg bg-lnv-navy text-white flex items-center justify-center shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-[13px] font-bold text-lnv-navy">Atención Regular</div>
+                      <p class="text-[11px] text-lnv-muted mt-0.5 leading-snug">Orden general de llegada en cola.</p>
+                    </div>
+                  </button>
+
+                  <button type="button" onclick="selectPriority('PREFERENCIAL')" id="prio-btn-preferencial"
+                    class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-lnv-border bg-white hover:border-amber-400 hover:bg-lnv-amberSoft/30">
+                    <div class="w-9 h-9 rounded-lg bg-lnv-amberSoft text-amber-800 border border-amber-300 flex items-center justify-center shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-[13px] font-bold text-lnv-ink">Atención Preferencial</div>
+                      <p class="text-[11px] text-lnv-muted mt-0.5 leading-snug">Prioridad sujeta a validación en ventanilla.</p>
+                    </div>
+                  </button>
+                </div>
+
+                <div id="preferential-reason-box" class="hidden rounded-xl bg-lnv-amberSoft/55 border border-amber-300 p-3.5 space-y-2">
+                  <label for="priority-reason-select" class="block text-xs font-bold text-amber-900">
+                    Motivo de atención preferencial <span class="text-lnv-red">*</span>
+                  </label>
+                  <select id="priority-reason-select"
+                    class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs sm:text-sm text-lnv-ink focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500 transition">
+                  </select>
+                  <p class="text-[11px] text-amber-900 leading-snug">
+                    La agente de ventanilla validará tu condición al momento de atenderte. Si no corresponde, tu turno será cambiado a atención regular y volverá a la fila general.
+                  </p>
+                </div>
+              </div>
+
+              <div class="rounded-xl bg-lnv-bg/80 border border-lnv-border p-4">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-semibold text-lnv-ink">Disponibilidad en sala de espera</span>
+                  <span id="est-capacity-label" class="font-bold text-lnv-navy tabular-nums">0 de 100 cupos ocupados</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div id="est-capacity-bar" class="h-full bg-lnv-green transition-all duration-300 rounded-full" style="width: 0%"></div>
+                </div>
+                <p id="est-capacity-hint" class="text-xs text-lnv-muted mt-2">
+                  Hay cupos disponibles para atención esta noche.
+                </p>
+              </div>
+
+              <div>
+                <button type="submit" id="btn-generate-ticket"
+                  class="w-full flex items-center justify-center gap-2 rounded-lg bg-lnv-navy hover:bg-lnv-navyHover active:scale-[0.99] text-white font-bold text-sm py-3.5 px-5 shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                  </svg>
+                  <span>Generar mi turno</span>
+                </button>
+              </div>
+            </form>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: MI TURNO Y CONSULTA (SEGUIMIENTO, BUSCADOR Y ALERTAS) -->
+      <div id="section-seguimiento" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- COLUMNA PRINCIPAL (7 cols): Comprobante Digital + Turnos Recientes -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-lnv-border shadow-elevated overflow-hidden">
+            <div class="h-1.5 bg-lnv-green"></div>
+            <div class="px-5 py-4 bg-lnv-navy text-white flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-lnv-green" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 class="text-sm font-bold tracking-wide">Tu Comprobante de Turno</h3>
+              </div>
+              <span class="text-[11px] font-medium text-slate-200">IESTP Negreiros</span>
+            </div>
+
+            <div id="student-ticket-container" class="p-5 sm:p-6"></div>
+          </div>
+
+          <div id="student-session-list" class="bg-white rounded-xl border border-lnv-border shadow-card p-4 hidden">
+            <div class="flex items-center justify-between mb-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-lnv-navy">Mis turnos recientes</h4>
+              <span class="text-[11px] text-lnv-slate">Toca uno para ver su estado</span>
+            </div>
+            <div id="student-recent-pills" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- COLUMNA LATERAL (5 cols): Consulta por código/DNI + Alertas Móviles + Recomendación -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2.5">
+              <label for="student-lookup-input" class="text-xs font-bold uppercase tracking-wider text-lnv-navy">
+                Consultar otro turno
+              </label>
+              <span class="text-xs text-lnv-slate">Código o DNI</span>
+            </div>
+            <form class="flex gap-2" onsubmit="handleStudentLookup(event)">
+              <input id="student-lookup-input" type="text" placeholder="Ej. TES-002 o DNI 74819203..."
+                class="flex-1 min-w-0 rounded-lg border border-lnv-border bg-white px-3.5 py-2 text-sm text-lnv-ink placeholder:text-lnv-slate/70 focus:outline-none focus:ring-2 focus:ring-lnv-navy/20 focus:border-lnv-navy transition" />
+              <button type="submit"
+                class="shrink-0 px-4 py-2 rounded-lg border border-lnv-navy text-lnv-navy hover:bg-lnv-navySoft font-semibold text-xs sm:text-sm transition">
+                Buscar
+              </button>
+            </form>
+            <p id="student-lookup-feedback" class="hidden text-xs mt-2"></p>
+          </div>
+
+          <!-- Centro de Alertas en el Celular -->
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-lnv-navySoft text-lnv-navy flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                </span>
+                <div>
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-lnv-navy">Alertas en tu celular</h4>
+                  <p id="student-alert-status-text" class="text-[11px] text-lnv-muted">Sonido, vibración y aviso al llamarte</p>
+                </div>
+              </div>
+              <span id="student-notif-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder">Sonido activo</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-student-sound" onclick="toggleStudentAlertSound()"
+                class="flex-1 min-w-[120px] py-2 px-3 rounded-lg border border-lnv-border bg-lnv-bg hover:border-lnv-navy text-lnv-navy font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <span id="student-sound-label">Sonido: Activado</span>
+              </button>
+
+              <button type="button" id="btn-enable-push" onclick="requestStudentPushPermission()"
+                class="flex-1 min-w-[130px] py-2 px-3 rounded-lg border border-lnv-greenBorder bg-lnv-greenSoft text-lnv-greenDark hover:bg-lnv-green hover:text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span id="student-push-label">Activar avisos</span>
+              </button>
+
+              <button type="button" onclick="testStudentAlert()"
+                class="py-2 px-3 rounded-lg border border-lnv-navy text-lnv-navy hover:bg-lnv-navySoft font-semibold text-xs transition">
+                Probar alerta
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-lnv-steelSoft border border-lnv-border p-4 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-white border border-lnv-border text-lnv-steel flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="text-xs text-lnv-ink leading-relaxed">
+              <strong class="text-lnv-navy block mb-0.5">Recomendación para tu atención</strong>
+              Ten a la mano tu DNI o carné institucional al acercarte a ventanilla y revisa la pantalla del hall principal.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIE DE PÁGINA INSTITUCIONAL CON ACCESOS DISCRETOS -->
+  <footer class="bg-white border-t border-lnv-border mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-lnv-muted">
+      <div>
+        <strong class="text-lnv-navy font-semibold">IESTP «Luis Negreiros Vega»</strong> · Computación e Informática · IV Ciclo Nocturno
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <span>Proyecto Integrador 2026-II · Equipo 03</span>
+        <span class="text-lnv-border" aria-hidden="true">|</span>
+        <a href="pantalla.html" target="_blank" rel="noopener" class="text-lnv-slate hover:text-lnv-navy transition underline-offset-2 hover:underline">
+          Pantalla de sala
+        </a>
+        <span class="text-lnv-border" aria-hidden="true">|</span>
+        <a href="intranet.html" class="inline-flex items-center gap-1 text-lnv-slate hover:text-lnv-navy transition underline-offset-2 hover:underline">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Intranet administrativa</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ALERTA MÓVIL DE LLAMADO A TURNO (LLAMADO Y RE-LLAMADO) -->
+  <div id="student-call-alert" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-lnv-navyDeep/65 backdrop-blur-[2px] p-4" role="alertdialog" aria-modal="true" aria-labelledby="alert-call-heading">
+    <div class="bg-white rounded-2xl border-2 border-lnv-amber shadow-elevated max-w-md w-full overflow-hidden">
+      <div class="h-2 w-full bg-lnv-amber"></div>
+      <div class="bg-lnv-navy text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="relative flex h-3 w-3 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-lnv-amber opacity-85"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-lnv-amber"></span>
+          </span>
+          <span id="alert-call-heading" class="text-xs font-extrabold uppercase tracking-widest text-amber-300">¡Es tu turno!</span>
+        </div>
+        <span id="alert-call-time" class="text-xs font-mono text-slate-200 tabular-nums">--:--:--</span>
+      </div>
+
+      <div class="p-6 text-center space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lnv-amberSoft border border-amber-300 text-amber-900 text-xs font-bold" id="alert-call-subtitle">
+          Acércate ahora a ventanilla
+        </div>
+
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-lnv-slate">Turno llamado</p>
+          <div id="alert-call-code" class="text-5xl font-extrabold font-heading text-lnv-navy tracking-tight mt-1 tabular-nums">---</div>
+          <div id="alert-call-priority-badge" class="mt-2"></div>
+        </div>
+
+        <div class="rounded-xl bg-lnv-navy text-white px-5 py-3.5 shadow-sm">
+          <p class="text-[11px] uppercase tracking-widest text-slate-300 font-semibold">Dirígete a</p>
+          <p id="alert-call-window" class="text-2xl font-extrabold font-heading tracking-wide mt-0.5">VENTANILLA 01</p>
+        </div>
+
+        <div class="rounded-lg bg-lnv-bg border border-lnv-border px-4 py-2.5 text-xs text-lnv-ink">
+          <strong id="alert-call-office" class="text-lnv-navy block">Oficina</strong>
+          <span id="alert-call-tramite" class="text-lnv-muted">Trámite</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button type="button" onclick="dismissStudentCallAlert()"
+            class="flex-1 py-3 px-4 rounded-xl bg-lnv-green hover:bg-lnv-greenDark text-white font-bold text-sm shadow-sm transition">
+            ¡Voy en camino!
+          </button>
+          <button type="button" onclick="replayStudentCallSound()"
+            class="py-3 px-4 rounded-xl border border-lnv-border bg-white hover:bg-lnv-bg text-lnv-navy font-semibold text-xs transition">
+            Repetir sonido
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN INSTITUCIONAL -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-lnv-navyDeep/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-xl border border-lnv-border shadow-elevated max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-lnv-border flex items-center justify-between bg-lnv-bg/70">
+        <h3 id="modal-title" class="text-sm font-bold text-lnv-navy">Confirmar operación</h3>
+        <button type="button" onclick="LNVTurnoCore.closeModal()" class="text-lnv-slate hover:text-lnv-ink p-1 rounded" aria-label="Cerrar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 text-sm text-lnv-ink space-y-2.5"></div>
+      <div class="px-5 py-3.5 bg-lnv-bg/60 border-t border-lnv-border flex items-center justify-end gap-2.5">
+        <button type="button" onclick="LNVTurnoCore.closeModal()" class="px-4 py-2 rounded-lg border border-lnv-border bg-white text-xs font-semibold text-lnv-ink hover:bg-lnv-bg transition">
+          Volver
+        </button>
+        <button type="button" id="modal-confirm-btn" class="px-4 py-2 rounded-lg bg-lnv-navy text-white text-xs font-semibold hover:bg-lnv-navyHover transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script src="js/turno-core.js"></script>
+  <script>
+    const Core = window.LNVTurnoCore;
+    let selectedOfficeId = 'SEC';
+    let selectedPriority = Core.PRIORIDAD_TURNO.REGULAR;
+    let activeStudentSection = 'solicitar';
+    let lastAlertedChimeSeq = 0;
+    let lastAlertIsRecall = false;
+    let lastReclassifiedNotifiedKey = '';
+
+    function switchStudentSection(sectionName) {
+      activeStudentSection = sectionName === 'seguimiento' ? 'seguimiento' : 'solicitar';
+
+      const secSolicitar = document.getElementById('section-solicitar');
+      const secSeguimiento = document.getElementById('section-seguimiento');
+      if (secSolicitar) secSolicitar.classList.toggle('hidden', activeStudentSection !== 'solicitar');
+      if (secSeguimiento) secSeguimiento.classList.toggle('hidden', activeStudentSection !== 'seguimiento');
+
+      document.querySelectorAll('.student-tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.studentTab === activeStudentSection;
+        if (isTarget) {
+          btn.classList.add('border-lnv-green', 'text-lnv-navy', 'bg-lnv-navySoft/40');
+          btn.classList.remove('border-transparent', 'text-lnv-muted', 'hover:text-lnv-navy', 'hover:bg-lnv-bg/70');
+        } else {
+          btn.classList.remove('border-lnv-green', 'text-lnv-navy', 'bg-lnv-navySoft/40');
+          btn.classList.add('border-transparent', 'text-lnv-muted', 'hover:text-lnv-navy', 'hover:bg-lnv-bg/70');
+        }
+      });
+
+      const titleEl = document.getElementById('student-page-title');
+      const subEl = document.getElementById('student-page-subtitle');
+      if (titleEl && subEl) {
+        if (activeStudentSection === 'solicitar') {
+          titleEl.textContent = 'Saca tu turno de atención';
+          subEl.textContent = 'Elige tu oficina, trámite y tipo de atención en menos de un minuto.';
+        } else {
+          titleEl.textContent = 'Mi turno y consulta en vivo';
+          subEl.textContent = 'Revisa tu comprobante digital, activa alertas en tu celular o busca un turno por código o DNI.';
+        }
+      }
+    }
+
+    function selectPriority(priority) {
+      selectedPriority = priority === Core.PRIORIDAD_TURNO.PREFERENCIAL
+        ? Core.PRIORIDAD_TURNO.PREFERENCIAL
+        : Core.PRIORIDAD_TURNO.REGULAR;
+
+      const regBtn = document.getElementById('prio-btn-regular');
+      const prefBtn = document.getElementById('prio-btn-preferencial');
+      const reasonBox = document.getElementById('preferential-reason-box');
+
+      if (selectedPriority === Core.PRIORIDAD_TURNO.PREFERENCIAL) {
+        regBtn.className = 'flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-lnv-border bg-white hover:border-lnv-steel/50';
+        prefBtn.className = 'flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-amber-500 bg-lnv-amberSoft/60 ring-1 ring-amber-400 shadow-sm';
+        reasonBox.classList.remove('hidden');
+      } else {
+        regBtn.className = 'flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-lnv-navy bg-lnv-navySoft/75 ring-1 ring-lnv-navy shadow-sm';
+        prefBtn.className = 'flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all border-lnv-border bg-white hover:border-amber-400 hover:bg-lnv-amberSoft/30';
+        reasonBox.classList.add('hidden');
+      }
+    }
+
+    function populatePriorityReasons() {
+      const sel = document.getElementById('priority-reason-select');
+      if (!sel) return;
+      sel.innerHTML = Core.MOTIVOS_PREFERENCIALES
+        .map(m => `<option value="${Core.escapeHtml(m)}">${Core.escapeHtml(m)}</option>`)
+        .join('');
+    }
+
+    function syncStudentAlertControls() {
+      const soundOn = Core.isStudentSoundEnabled();
+      const soundLabel = document.getElementById('student-sound-label');
+      const badge = document.getElementById('student-notif-badge');
+      const pushLabel = document.getElementById('student-push-label');
+      const pushBtn = document.getElementById('btn-enable-push');
+      const statusText = document.getElementById('student-alert-status-text');
+
+      if (soundLabel) {
+        soundLabel.textContent = soundOn ? 'Sonido: Activado' : 'Sonido: Silenciado';
+      }
+
+      const notifSupported = typeof Notification !== 'undefined';
+      const perm = notifSupported ? Notification.permission : 'unsupported';
+
+      if (badge) {
+        if (!soundOn && perm !== 'granted') {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-lnv-muted border border-lnv-border';
+          badge.textContent = 'En silencio';
+        } else if (perm === 'granted') {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder';
+          badge.textContent = 'Alertas activas';
+        } else {
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-lnv-navySoft text-lnv-navy border border-lnv-border';
+          badge.textContent = soundOn ? 'Sonido + vibración' : 'Solo visual';
+        }
+      }
+
+      if (pushLabel && pushBtn) {
+        if (!notifSupported) {
+          pushLabel.textContent = 'Aviso en pantalla';
+          pushBtn.disabled = true;
+          pushBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else if (perm === 'granted') {
+          pushLabel.textContent = 'Avisos activos ✓';
+          pushBtn.className = 'flex-1 min-w-[130px] py-2 px-3 rounded-lg border border-lnv-greenBorder bg-lnv-greenSoft text-lnv-greenDark font-semibold text-xs flex items-center justify-center gap-1.5';
+        } else if (perm === 'denied') {
+          pushLabel.textContent = 'Avisos bloqueados';
+          pushBtn.className = 'flex-1 min-w-[130px] py-2 px-3 rounded-lg border border-lnv-border bg-slate-100 text-lnv-muted font-semibold text-xs flex items-center justify-center gap-1.5';
+        } else {
+          pushLabel.textContent = 'Activar avisos';
+        }
+      }
+
+      if (statusText) {
+        statusText.textContent = perm === 'granted'
+          ? 'Notificación móvil, sonido y vibración listos'
+          : 'Sonido, vibración y alerta visual en tu dispositivo';
+      }
+    }
+
+    function toggleStudentAlertSound() {
+      Core.unlockAudio();
+      const next = !Core.isStudentSoundEnabled();
+      Core.setStudentSoundEnabled(next);
+      syncStudentAlertControls();
+      if (next) {
+        Core.playStudentAlertChime(false);
+        Core.showToast('Sonido activado', 'Sonará una alerta cuando llamen o vuelvan a llamar tu turno.', 'success');
+      } else {
+        Core.showToast('Sonido silenciado', 'Seguirás viendo la alerta visual y vibración en pantalla.', 'info');
+      }
+    }
+
+    function requestStudentPushPermission() {
+      Core.unlockAudio();
+      if (typeof Notification === 'undefined') {
+        Core.showToast('Alertas activas en pantalla', 'Tu navegador usará alerta visual, sonido y vibración al llamarte.', 'info');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        Core.showToast('Avisos ya activados', 'Recibirás una notificación en tu dispositivo cuando te llamen.', 'success');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        Core.showToast('Permiso bloqueado', 'Habilita las notificaciones para este sitio en la configuración de tu navegador.', 'warning');
+        return;
+      }
+      try {
+        Notification.requestPermission().then(result => {
+          syncStudentAlertControls();
+          if (result === 'granted') {
+            Core.showToast('Notificaciones activadas', 'Te avisaremos en tu celular cuando te llamen a ventanilla.', 'success');
+          } else {
+            Core.showToast('Aviso en pantalla activo', 'Te alertaremos con pantalla, sonido y vibración mientras tengas abierto tu turno.', 'info');
+          }
+        }).catch(() => {});
+      } catch (err) {
+        // Ignorar en entornos sin soporte completo
+      }
+    }
+
+    function triggerMobileVibration(isRecall) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(isRecall ? [300, 100, 300, 100, 450] : [250, 120, 350]);
+        }
+      } catch (err) {
+        // Ignorar
+      }
+    }
+
+    function fireBrowserNotification(title, body) {
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          const n = new Notification(title, {
+            body,
+            tag: 'lnv-turno-llamado',
+            renotify: true
+          });
+          n.onclick = () => {
+            try { window.focus(); } catch (err) {}
+            n.close();
+          };
+        }
+      } catch (err) {
+        // Ignorar restricciones de file:// o móviles sin Notification constructor
+      }
+    }
+
+    function testStudentAlert() {
+      Core.unlockAudio();
+      Core.playStudentAlertChime(false);
+      triggerMobileVibration(false);
+      fireBrowserNotification('LNV TurnoDigital · Prueba de alerta', 'Así sonará y vibrará tu celular cuando te llamen a ventanilla.');
+      Core.showToast('Alerta de prueba enviada', 'Si escuchaste el timbre, tu dispositivo está listo para avisarte.', 'success');
+    }
+
+    function showStudentCallAlert(lastCalled) {
+      lastAlertIsRecall = !!lastCalled.isRecall;
+      document.getElementById('alert-call-heading').textContent = lastCalled.isRecall
+        ? '¡SEGUNDO LLAMADO! TE ESPERAN'
+        : '¡ES TU TURNO!';
+      document.getElementById('alert-call-subtitle').textContent = lastCalled.isRecall
+        ? 'Volver a llamar · Acércate de inmediato a ventanilla'
+        : 'Tu turno acaba de ser llamado · Ten tu DNI listo';
+      document.getElementById('alert-call-time').textContent = Core.formatTime(lastCalled.calledAt || Date.now());
+      document.getElementById('alert-call-code').textContent = lastCalled.ticketCode;
+      const prioBadgeEl = document.getElementById('alert-call-priority-badge');
+      if (prioBadgeEl) {
+        prioBadgeEl.innerHTML = lastCalled.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL
+          ? Core.getPriorityBadgeHtml(lastCalled.priority)
+          : '';
+      }
+      document.getElementById('alert-call-window').textContent = String(lastCalled.windowName || '').toUpperCase();
+      document.getElementById('alert-call-office').textContent = lastCalled.officeName || '';
+      document.getElementById('alert-call-tramite').textContent = lastCalled.tramite || '';
+
+      const modal = document.getElementById('student-call-alert');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      Core.playStudentAlertChime(lastAlertIsRecall);
+      triggerMobileVibration(lastAlertIsRecall);
+      fireBrowserNotification(
+        lastCalled.isRecall
+          ? `¡Re-llamado! Turno ${lastCalled.ticketCode}`
+          : `¡Es tu turno! ${lastCalled.ticketCode}`,
+        `Acércate a ${lastCalled.windowName} (${lastCalled.officeName}).`
+      );
+    }
+
+    function dismissStudentCallAlert() {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(0);
+      } catch (err) {}
+      const modal = document.getElementById('student-call-alert');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function replayStudentCallSound() {
+      Core.unlockAudio();
+      Core.playStudentAlertChime(lastAlertIsRecall);
+      triggerMobileVibration(lastAlertIsRecall);
+    }
+
+    function checkAndTriggerStudentAlert(st) {
+      const seq = st.chimeSeq || 0;
+      if (seq <= lastAlertedChimeSeq) return;
+      lastAlertedChimeSeq = seq;
+
+      const lastCalled = st.lastCalled;
+      if (!lastCalled) return;
+
+      const prefs = Core.getStudentPrefs();
+      const isMyTurn = lastCalled.ticketCode === prefs.activeStudentCode || prefs.recentCodes.includes(lastCalled.ticketCode);
+      if (!isMyTurn) return;
+
+      if (lastCalled.ticketCode !== prefs.activeStudentCode) {
+        prefs.activeStudentCode = lastCalled.ticketCode;
+        Core.saveStudentPrefs(prefs);
+        renderStudentTicket();
+        renderStudentRecentList();
+      }
+
+      showStudentCallAlert(lastCalled);
+    }
+
+    function selectOffice(officeId) {
+      selectedOfficeId = officeId;
+      renderOfficeSelector();
+      populateTramitesSelect();
+    }
+
+    function populateTramitesSelect() {
+      const select = document.getElementById('tramite-select');
+      const office = Core.getOfficeById(selectedOfficeId);
+      select.innerHTML = office.tramites
+        .map(t => `<option value="${Core.escapeHtml(t)}">${Core.escapeHtml(t)}</option>`)
+        .join('');
+    }
+
+    function focusExistingStudentTicket(code) {
+      const prefs = Core.getStudentPrefs();
+      prefs.activeStudentCode = code;
+      prefs.recentCodes = [code, ...prefs.recentCodes.filter(c => c !== code)].slice(0, 6);
+      Core.saveStudentPrefs(prefs);
+      renderStudentTicket();
+      renderStudentRecentList();
+      renderNavActiveTicketPill();
+      switchStudentSection('seguimiento');
+      Core.showToast('Turno activo mostrado', `Estás viendo el estado actual del turno ${code}.`, 'info');
+    }
+
+    function checkLiveDniStatus() {
+      const input = document.getElementById('dni-input');
+      const warn = document.getElementById('dni-active-warning');
+      if (!input || !warn) return;
+
+      const cleanDni = input.value.replace(/[^0-9A-Za-z]/g, '').trim().toUpperCase();
+      if (cleanDni.length < 6) {
+        warn.classList.add('hidden');
+        warn.innerHTML = '';
+        return;
+      }
+
+      const existing = Core.findActiveTicketByDni(cleanDni);
+      if (!existing) {
+        warn.classList.add('hidden');
+        warn.innerHTML = '';
+        return;
+      }
+
+      const statusLabel = existing.status === 'EN_COLA'
+        ? 'en espera'
+        : existing.status === 'LLAMANDO'
+          ? `llamado en Ventanilla 0${existing.assignedWindowId}`
+          : `en atención en Ventanilla 0${existing.assignedWindowId}`;
+
+      warn.classList.remove('hidden');
+      warn.innerHTML = `
+        <div>
+          <strong>Ya tienes el turno activo ${Core.escapeHtml(existing.code)}</strong> (${statusLabel}). No puedes pedir otro hasta que finalice o lo canceles.
+        </div>
+        <button type="button" onclick="focusExistingStudentTicket('${Core.escapeHtml(existing.code)}')"
+          class="shrink-0 px-2.5 py-1 rounded-md bg-white border border-amber-400 text-amber-900 font-bold hover:bg-amber-100 transition">
+          Ver mi turno
+        </button>
+      `;
+    }
+
+    function handleGenerateTicket(e) {
+      e.preventDefault();
+      Core.unlockAudio();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try {
+          Notification.requestPermission().then(() => syncStudentAlertControls()).catch(() => {});
+        } catch (err) {}
+      }
+
+      const tramite = document.getElementById('tramite-select').value;
+      const dniInput = document.getElementById('dni-input');
+      const dni = dniInput.value.replace(/[^0-9A-Za-z]/g, '').trim().toUpperCase();
+
+      if (dni.length < 6) {
+        Core.showToast('DNI o código requerido', 'Ingresa tu DNI o código de estudiante (mínimo 6 caracteres).', 'warning');
+        dniInput.focus();
+        return;
+      }
+
+      const reasonSel = document.getElementById('priority-reason-select');
+      const priorityReason = selectedPriority === Core.PRIORIDAD_TURNO.PREFERENCIAL && reasonSel ? reasonSel.value : '';
+
+      const res = Core.emitTicketCore(selectedOfficeId, tramite, dni, 'PortalEstudiante', selectedPriority, priorityReason);
+      if (!res.ok) {
+        if (res.status === 409 && res.existingTicket) {
+          const prefs = Core.getStudentPrefs();
+          prefs.activeStudentCode = res.existingTicket.code;
+          prefs.recentCodes = [res.existingTicket.code, ...prefs.recentCodes.filter(c => c !== res.existingTicket.code)].slice(0, 6);
+          Core.saveStudentPrefs(prefs);
+          Core.showToast('Ya tienes un turno activo', res.reason, 'warning');
+          renderEstudianteView();
+          switchStudentSection('seguimiento');
+          return;
+        }
+        Core.showToast('No se pudo emitir tu turno', res.reason, 'error');
+        renderEstudianteView();
+        return;
+      }
+
+      const prefs = Core.getStudentPrefs();
+      prefs.activeStudentCode = res.ticket.code;
+      prefs.recentCodes = [res.ticket.code, ...prefs.recentCodes.filter(c => c !== res.ticket.code)].slice(0, 6);
+      Core.saveStudentPrefs(prefs);
+
+      dniInput.value = '';
+      selectPriority(Core.PRIORIDAD_TURNO.REGULAR);
+      Core.showToast(
+        res.ticket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? '¡Turno preferencial generado!' : '¡Listo! Turno generado',
+        `Tu código es ${res.ticket.code}. Estás en el puesto #${res.position} de la fila.`,
+        'success'
+      );
+      renderEstudianteView();
+      switchStudentSection('seguimiento');
+    }
+
+    function handleStudentLookup(e) {
+      e.preventDefault();
+      const input = document.getElementById('student-lookup-input');
+      const fb = document.getElementById('student-lookup-feedback');
+      const q = input.value.trim().toUpperCase();
+
+      if (!q) {
+        fb.classList.add('hidden');
+        return;
+      }
+
+      const st = Core.getState();
+      let found = st.ticketsByCode[q] || Core.findActiveTicketByDni(q);
+      if (!found) {
+        const allList = Object.values(st.ticketsByCode);
+        found = allList.find(t => {
+          const num = String(t.correlativo).padStart(3, '0');
+          return t.fullCode === q || t.code === q || num === q || t.fullCode.endsWith(q) || String(t.dni || '').toUpperCase() === q;
+        }) || null;
+      }
+
+      if (!found) {
+        fb.textContent = `No encontramos ningún turno con el código o DNI "${q}". Verifica que esté bien escrito.`;
+        fb.className = 'text-xs text-lnv-red font-medium mt-2';
+        return;
+      }
+
+      const prefs = Core.getStudentPrefs();
+      prefs.activeStudentCode = found.code;
+      prefs.recentCodes = [found.code, ...prefs.recentCodes.filter(c => c !== found.code)].slice(0, 6);
+      Core.saveStudentPrefs(prefs);
+
+      fb.textContent = `Mostrando el estado actualizado del turno ${found.code}.`;
+      fb.className = 'text-xs text-lnv-greenDark font-medium mt-2';
+      renderStudentTicket();
+      renderStudentRecentList();
+      renderNavActiveTicketPill();
+      checkLiveDniStatus();
+    }
+
+    function requestCancelActiveStudentTicket() {
+      const prefs = Core.getStudentPrefs();
+      const code = prefs.activeStudentCode;
+      if (!code) return;
+      const ticket = Core.getTicket(code);
+
+      if (!ticket || ticket.status !== 'EN_COLA') {
+        Core.showToast('No es posible cancelar', 'Tu turno ya fue llamado o finalizado.', 'warning');
+        return;
+      }
+
+      Core.openModal(
+        '¿Cancelar tu turno?',
+        `<p>Estás por cancelar el turno <strong class="text-lnv-navy">${Core.escapeHtml(ticket.code)}</strong> para <strong>${Core.escapeHtml(ticket.officeName)}</strong>.</p>
+         <p class="text-xs text-lnv-muted">Si confirmas, tu lugar quedará libre para otro estudiante y tendrás que sacar un nuevo turno si deseas volver a la fila.</p>`,
+        'Sí, cancelar mi turno',
+        'bg-lnv-red hover:bg-red-700',
+        () => {
+          const res = Core.cancelTicketCore(code, 'Estudiante');
+          if (res.ok) {
+            Core.showToast('Turno cancelado', `El turno ${code} fue retirado de la fila.`, 'info');
+          } else {
+            Core.showToast('No se pudo cancelar', res.reason, 'warning');
+          }
+          renderEstudianteView();
+        }
+      );
+    }
+
+    function selectStudentTrackedTicket(code) {
+      const prefs = Core.getStudentPrefs();
+      prefs.activeStudentCode = code;
+      Core.saveStudentPrefs(prefs);
+      renderStudentTicket();
+      renderStudentRecentList();
+      renderNavActiveTicketPill();
+      checkLiveDniStatus();
+    }
+
+    function renderOfficeSelector() {
+      const st = Core.getState();
+      const grid = document.getElementById('office-grid');
+      const queueTickets = Core.getQueueTickets();
+
+      grid.innerHTML = Core.OFFICES.map(o => {
+        const selected = o.id === selectedOfficeId;
+        const officeWaiting = queueTickets.filter(t => t.officeId === o.id).length;
+        return `
+          <button type="button" onclick="selectOffice('${o.id}')"
+            class="flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
+              selected
+                ? 'border-lnv-navy bg-lnv-navySoft/75 ring-1 ring-lnv-navy shadow-sm'
+                : 'border-lnv-border bg-white hover:border-lnv-steel/50 hover:bg-lnv-bg/60'
+            }">
+            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+              selected ? 'bg-lnv-navy text-white' : 'bg-lnv-bg text-lnv-navy border border-lnv-border'
+            }">
+              ${o.iconSvg}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs sm:text-[13px] font-bold ${selected ? 'text-lnv-navy' : 'text-lnv-ink'} truncate">${o.name}</span>
+                ${selected
+                  ? `<svg class="w-4 h-4 text-lnv-green shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                  : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-lnv-bg text-lnv-slate">${o.id}</span>`
+                }
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <span class="text-[11px] text-lnv-muted">${o.tramites.length} trámites</span>
+                <span class="text-[11px] font-semibold tabular-nums ${officeWaiting > 0 ? 'text-lnv-steel' : 'text-lnv-greenDark'}">
+                  ${officeWaiting === 0 ? 'Sin fila' : `${officeWaiting} en espera`}
+                </span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStudentTicket() {
+      const st = Core.getState();
+      const prefs = Core.getStudentPrefs();
+      const container = document.getElementById('student-ticket-container');
+      const ticket = prefs.activeStudentCode ? Core.getTicket(prefs.activeStudentCode) : null;
+
+      if (!ticket) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 space-y-3">
+            <div class="w-14 h-14 rounded-full bg-lnv-navySoft text-lnv-steel mx-auto flex items-center justify-center">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+              </svg>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-lnv-navy">Aún no tienes un turno seleccionado</h4>
+              <p class="text-xs text-lnv-muted mt-1 max-w-xs mx-auto">
+                Solicita uno nuevo o busca un turno emitido por código o DNI en el panel de la derecha.
+              </p>
+            </div>
+            <button type="button" onclick="switchStudentSection('solicitar')"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lnv-navy hover:bg-lnv-navyHover text-white text-xs font-bold transition">
+              <span>Ir a Solicita tu turno</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const posIdx = st.queueCodes.indexOf(ticket.code);
+      const posNumber = posIdx !== -1 ? posIdx + 1 : 0;
+      const activeWinCount = Math.max(1, st.windows.filter(w => w.enabled && w.status !== Core.ESTADO_VENTANILLA.PAUSA).length);
+      const estMinutes = posNumber > 0 ? Math.max(2, Math.ceil((posNumber * 3) / activeWinCount)) : 0;
+
+      const steps = [
+        { label: '1. En espera' },
+        { label: '2. Te llaman' },
+        { label: '3. En atención' },
+        { label: '4. Listo' }
+      ];
+      const statusMap = { EN_COLA: 0, LLAMANDO: 1, ATENDIENDO: 2, FINALIZADO: 3, CANCELADO: -1 };
+      const currentIdx = statusMap[ticket.status];
+
+      const progressHtml = ticket.status === 'CANCELADO'
+        ? `<div class="rounded-lg bg-lnv-redSoft border border-red-200 px-3 py-2 text-center text-xs font-semibold text-lnv-red">Este turno fue cancelado</div>`
+        : `
+          <div class="grid grid-cols-4 gap-1.5">
+            ${steps.map((stStep, idx) => {
+              const done = idx < currentIdx;
+              const current = idx === currentIdx;
+              const barColor = done ? 'bg-lnv-green' : current ? 'bg-lnv-navy' : 'bg-slate-200';
+              const txtColor = current ? 'text-lnv-navy font-bold' : done ? 'text-lnv-greenDark font-semibold' : 'text-lnv-slate';
+              return `
+                <div class="text-center">
+                  <div class="h-1.5 rounded-full ${barColor} mb-1.5 transition-colors"></div>
+                  <span class="text-[10px] leading-tight block ${txtColor}">${stStep.label}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+      let callBanner = '';
+      if (ticket.status === 'LLAMANDO') {
+        callBanner = `
+          <div class="mb-5 rounded-xl bg-lnv-amberSoft border-2 border-lnv-amber p-4 text-center">
+            <p class="text-[11px] font-extrabold uppercase tracking-widest text-amber-800">¡Es tu turno!</p>
+            <p class="text-lg font-extrabold font-heading text-lnv-navy mt-0.5">Acércate a la Ventanilla 0${ticket.assignedWindowId}</p>
+            <p class="text-xs text-amber-900 mt-1">${ticket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? 'Se validará tu acreditación preferencial en ventanilla.' : 'Ten a la mano tu DNI o carné institucional.'}</p>
+          </div>
+        `;
+      } else if (ticket.status === 'ATENDIENDO') {
+        callBanner = `
+          <div class="mb-5 rounded-xl bg-lnv-infoSoft border border-blue-200 p-3.5 text-center">
+            <p class="text-xs font-bold text-lnv-info">Te están atendiendo en la Ventanilla 0${ticket.assignedWindowId}</p>
+          </div>
+        `;
+      } else if (ticket.priorityStatus === 'RECLASIFICADO_A_REGULAR' && ticket.status === 'EN_COLA') {
+        callBanner = `
+          <div class="mb-5 rounded-xl bg-lnv-steelSoft border border-lnv-border p-3.5 text-xs text-lnv-navy leading-relaxed">
+            <strong class="block mb-0.5">Turno cambiado a Atención Regular</strong>
+            Tras la revisión en ventanilla, no se acreditó atención preferencial. Tu turno volvió a la fila regular en el puesto <strong>#${posNumber}</strong>.
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        ${callBanner}
+        <div class="text-center">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-lnv-slate">Tu número de turno</p>
+          <div class="text-5xl font-extrabold font-heading text-lnv-navy tracking-tight mt-1 tabular-nums">${Core.escapeHtml(ticket.code)}</div>
+          <p class="text-xs font-medium text-lnv-slate mt-1 tabular-nums">${Core.escapeHtml(ticket.fullCode)}</p>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            ${Core.getTicketStatusBadgeHtml(ticket.status, ticket.assignedWindowId)}
+            ${Core.getPriorityBadgeHtml(ticket.priority)}
+          </div>
+          ${ticket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL && ticket.priorityReason ? `
+            <p class="text-[11px] font-medium text-amber-800 mt-1.5">Motivo: ${Core.escapeHtml(ticket.priorityReason)}</p>
+          ` : ''}
+        </div>
+
+        <div class="mt-5">${progressHtml}</div>
+
+        <div class="my-5 border-t-2 border-dashed border-lnv-border relative">
+          <span class="absolute -left-8 -top-2.5 w-5 h-5 rounded-full bg-lnv-bg border border-lnv-border"></span>
+          <span class="absolute -right-8 -top-2.5 w-5 h-5 rounded-full bg-lnv-bg border border-lnv-border"></span>
+        </div>
+
+        <dl class="space-y-2.5 text-xs">
+          <div class="flex justify-between gap-2">
+            <dt class="text-lnv-muted font-medium">Oficina:</dt>
+            <dd class="text-lnv-ink font-bold text-right">${Core.escapeHtml(ticket.officeName)}</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-lnv-muted font-medium">Trámite:</dt>
+            <dd class="text-lnv-ink font-semibold text-right">${Core.escapeHtml(ticket.tramite)}</dd>
+          </div>
+          ${ticket.dni ? `
+          <div class="flex justify-between gap-2">
+            <dt class="text-lnv-muted font-medium">DNI / Código:</dt>
+            <dd class="text-lnv-ink font-semibold tabular-nums">${Core.escapeHtml(ticket.dni)}</dd>
+          </div>` : ''}
+          <div class="flex justify-between gap-2">
+            <dt class="text-lnv-muted font-medium">Hora de solicitud:</dt>
+            <dd class="text-lnv-ink font-semibold tabular-nums">${Core.formatTime(ticket.createdAt)}</dd>
+          </div>
+        </dl>
+
+        ${ticket.status === 'EN_COLA' ? `
+          <div class="mt-5 grid grid-cols-2 gap-3 bg-lnv-bg border border-lnv-border rounded-xl p-3.5 text-center">
+            <div>
+              <p class="text-[11px] font-medium text-lnv-muted">Puesto en la fila</p>
+              <p class="text-xl font-extrabold font-heading text-lnv-navy tabular-nums mt-0.5">#${posNumber}</p>
+            </div>
+            <div class="border-l border-lnv-border">
+              <p class="text-[11px] font-medium text-lnv-muted">Espera estimada</p>
+              <p class="text-xl font-extrabold font-heading text-lnv-greenDark tabular-nums mt-0.5">~${estMinutes} min</p>
+            </div>
+          </div>
+          <div class="mt-4">
+            <button type="button" onclick="requestCancelActiveStudentTicket()"
+              class="w-full py-2.5 px-4 rounded-lg border border-red-200 bg-lnv-redSoft/60 hover:bg-lnv-redSoft text-lnv-red font-semibold text-xs transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>Cancelar mi turno</span>
+            </button>
+          </div>
+        ` : `
+          <div class="mt-5 text-center text-xs text-lnv-muted bg-lnv-bg rounded-lg p-3 border border-lnv-border">
+            ${ticket.status === 'CANCELADO'
+              ? 'Tu turno fue cancelado. Si necesitas atención, puedes solicitar uno nuevo.'
+              : ticket.status === 'FINALIZADO'
+                ? `¡Gracias por tu visita! Atención completada${ticket.derivedNote ? ' · ' + Core.escapeHtml(ticket.derivedNote) : ''}.`
+                : 'Una vez que te llaman a ventanilla, el turno ya no se puede cancelar.'}
+          </div>
+        `}
+      `;
+    }
+
+    function renderStudentRecentList() {
+      const prefs = Core.getStudentPrefs();
+      const box = document.getElementById('student-session-list');
+      const pills = document.getElementById('student-recent-pills');
+      const validCodes = prefs.recentCodes.filter(c => Core.getTicket(c));
+
+      if (validCodes.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const labels = {
+        EN_COLA: 'En espera',
+        LLAMANDO: 'Te llaman',
+        ATENDIENDO: 'En atención',
+        FINALIZADO: 'Listo',
+        CANCELADO: 'Cancelado'
+      };
+
+      box.classList.remove('hidden');
+      pills.innerHTML = validCodes.map(code => {
+        const t = Core.getTicket(code);
+        const active = code === prefs.activeStudentCode;
+        return `
+          <button type="button" onclick="selectStudentTrackedTicket('${code}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums border transition ${
+              active
+                ? 'bg-lnv-navy text-white border-lnv-navy'
+                : 'bg-lnv-bg text-lnv-ink border-lnv-border hover:border-lnv-navy'
+            }">
+            ${Core.escapeHtml(code)}
+            <span class="ml-1 font-normal opacity-80">· ${labels[t.status] || t.status}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderEstudianteView() {
+      const st = Core.getState();
+      renderOfficeSelector();
+
+      const openWins = st.windows.filter(w => w.enabled && w.status !== Core.ESTADO_VENTANILLA.PAUSA).length;
+      const chip = document.getElementById('est-active-windows-chip');
+      if (openWins > 0) {
+        chip.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-lnv-greenDark bg-lnv-greenSoft border border-lnv-greenBorder px-3 py-1.5 rounded-lg';
+        chip.innerHTML = `<span class="w-2 h-2 rounded-full bg-lnv-green"></span><span>${openWins} ${openWins === 1 ? 'ventanilla atendiendo' : 'ventanillas atendiendo'}</span>`;
+      } else {
+        chip.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-lnv-amberSoft border border-amber-300 px-3 py-1.5 rounded-lg';
+        chip.innerHTML = `<span class="w-2 h-2 rounded-full bg-lnv-amber"></span><span>Ventanillas en pausa</span>`;
+      }
+
+      const qLen = st.queueCodes.length;
+      const pct = Math.min(100, Math.round((qLen / Core.CAPACIDAD_MAXIMA) * 100));
+      document.getElementById('est-capacity-label').textContent = `${qLen} de ${Core.CAPACIDAD_MAXIMA} cupos ocupados`;
+      const bar = document.getElementById('est-capacity-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all duration-300 rounded-full ${
+        pct >= 100 ? 'bg-lnv-red' : pct >= 75 ? 'bg-lnv-amber' : 'bg-lnv-green'
+      }`;
+
+      const hint = document.getElementById('est-capacity-hint');
+      if (st.emisionPausada) {
+        hint.textContent = 'La entrega de turnos está pausada momentáneamente.';
+      } else if (qLen >= Core.CAPACIDAD_MAXIMA) {
+        hint.textContent = 'La sala de espera está llena en este momento. Se abrirán nuevos cupos conforme avancen las ventanillas.';
+      } else if (qLen >= 75) {
+        hint.textContent = `Quedan ${Core.CAPACIDAD_MAXIMA - qLen} cupos disponibles en la fila actual.`;
+      } else {
+        hint.textContent = 'Hay cupos disponibles para atención esta noche.';
+      }
+
+      const banner = document.getElementById('est-alert-banner');
+      const btnSubmit = document.getElementById('btn-generate-ticket');
+      if (st.emisionPausada) {
+        banner.className = 'rounded-xl border border-amber-300 bg-lnv-amberSoft p-4 flex items-start gap-3 text-amber-900';
+        banner.innerHTML = `
+          <svg class="w-5 h-5 text-lnv-amber shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div class="text-xs sm:text-sm"><strong>Emisión en pausa temporal:</strong> En este momento no se están entregando nuevos turnos. Si ya tienes uno, sigue atento a la pantalla del hall.</div>
+        `;
+        btnSubmit.disabled = true;
+      } else if (qLen >= Core.CAPACIDAD_MAXIMA) {
+        banner.className = 'rounded-xl border border-red-200 bg-lnv-redSoft p-4 flex items-start gap-3 text-red-900';
+        banner.innerHTML = `
+          <svg class="w-5 h-5 text-lnv-red shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div class="text-xs sm:text-sm"><strong>Sala de espera al máximo (100 cupos):</strong> Espera unos minutos mientras las ventanillas atienden para solicitar tu turno.</div>
+        `;
+        btnSubmit.disabled = true;
+      } else {
+        banner.classList.add('hidden');
+        btnSubmit.disabled = false;
+      }
+
+      renderStudentTicket();
+      renderStudentRecentList();
+      renderNavActiveTicketPill();
+      checkLiveDniStatus();
+    }
+
+    function renderNavActiveTicketPill() {
+      const pill = document.getElementById('nav-active-ticket-pill');
+      if (!pill) return;
+      const prefs = Core.getStudentPrefs();
+      const ticket = prefs.activeStudentCode ? Core.getTicket(prefs.activeStudentCode) : null;
+
+      if (!ticket || ticket.status === 'FINALIZADO' || ticket.status === 'CANCELADO') {
+        pill.classList.add('hidden');
+        return;
+      }
+
+      pill.classList.remove('hidden');
+      if (ticket.status === 'LLAMANDO') {
+        pill.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full tabular-nums bg-lnv-amberSoft text-amber-900 border border-amber-300 animate-pulse';
+        pill.textContent = `${ticket.code} · ¡Te llaman!`;
+      } else if (ticket.status === 'ATENDIENDO') {
+        pill.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full tabular-nums bg-lnv-infoSoft text-lnv-info border border-blue-200';
+        pill.textContent = `${ticket.code} · En atención`;
+      } else {
+        pill.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full tabular-nums bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder';
+        pill.textContent = ticket.code;
+      }
+    }
+
+    function updateClock() {
+      document.getElementById('header-clock').textContent = Core.formatTime(Date.now());
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-crest').innerHTML = Core.LNV_CREST_SVG;
+      const st = Core.getState();
+      lastAlertedChimeSeq = st.chimeSeq || 0;
+      populateTramitesSelect();
+      populatePriorityReasons();
+      selectPriority(Core.PRIORIDAD_TURNO.REGULAR);
+      syncStudentAlertControls();
+      switchStudentSection('solicitar');
+      renderEstudianteView();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      document.addEventListener('click', () => Core.unlockAudio(), { once: true });
+      document.addEventListener('touchstart', () => Core.unlockAudio(), { once: true });
+
+      Core.subscribeSync((updatedState, meta) => {
+        renderEstudianteView();
+        checkAndTriggerStudentAlert(updatedState);
+        if (meta && meta.isRemote) {
+          const prefs = Core.getStudentPrefs();
+          const active = prefs.activeStudentCode ? Core.getTicket(prefs.activeStudentCode) : null;
+          if (active && active.priorityStatus === 'RECLASIFICADO_A_REGULAR' && active.status === 'EN_COLA') {
+            const key = `${active.code}-${active.queueSeq}`;
+            if (lastReclassifiedNotifiedKey !== key) {
+              lastReclassifiedNotifiedKey = key;
+              Core.showToast('Turno reclasificado a Regular', `Tu turno ${active.code} regresó a la cola regular.`, 'warning');
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

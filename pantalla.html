@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pantalla Pública (Hall) — LNV TurnoDigital | IESTP «Luis Negreiros Vega»</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6F9;
+      color: #1B2738;
+    }
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes tvCallFlash {
+      0% { background-color: #FEF3C7; border-color: #D97706; }
+      55% { background-color: #FFFBEB; border-color: #F59E0B; }
+      100% { background-color: #FFFFFF; border-color: #C6E8B3; }
+    }
+    .animate-tv-flash {
+      animation: tvCallFlash 1.7s ease-out;
+    }
+    #tv-fullscreen-root:fullscreen {
+      background-color: #F4F6F9;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-lnv-navy selection:text-white">
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 flex flex-col justify-center">
+    <div id="tv-fullscreen-root" class="bg-white rounded-2xl border border-lnv-border shadow-elevated overflow-hidden">
+      <!-- Cabecera institucional de la TV -->
+      <div class="bg-lnv-navy text-white px-5 sm:px-8 py-4 sm:py-5 border-b-4 border-lnv-green flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="tv-crest" class="w-12 h-12 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center shadow"></div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-slate-200">IESTP «Luis Negreiros Vega» · Hall Principal</p>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">SALA DE ESPERA — LLAMADOS EN VIVO</h1>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" id="btn-sound-toggle" onclick="toggleSound()"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <svg id="sound-icon-on" class="w-4 h-4 text-lnv-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="sound-icon-off" class="w-4 h-4 text-slate-300 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zm11.414-5l4 4m0-4l-4 4" />
+            </svg>
+            <span id="sound-label">Sonido: Activado</span>
+          </button>
+
+          <button type="button" onclick="simulateTvReconnect()"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reconectar señal</span>
+          </button>
+
+          <button type="button" onclick="toggleTvFullscreen()"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span>Pantalla completa</span>
+          </button>
+
+          <div class="text-right pl-3 border-l border-white/20">
+            <div id="tv-clock" class="text-2xl font-extrabold font-heading tabular-nums leading-none">--:--:--</div>
+            <div id="tv-date" class="text-[11px] text-slate-200 mt-1 capitalize">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra temporal de reconexión -->
+      <div id="tv-reconnect-bar" class="hidden bg-lnv-steelSoft border-b border-lnv-border px-6 py-2 text-xs font-semibold text-lnv-navy flex items-center justify-between">
+        <span>Actualizando tablero con los turnos vigentes...</span>
+        <span class="text-lnv-greenDark">Restableciendo señal en vivo</span>
+      </div>
+
+      <!-- Cuerpo Principal del Tablero TV -->
+      <div class="p-5 sm:p-8 bg-lnv-bg">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-6 flex flex-col">
+            <div id="tv-featured-card" class="flex-1 bg-white rounded-2xl border-2 border-lnv-greenBorder shadow-elevated overflow-hidden flex flex-col justify-between transition-colors">
+              <div class="bg-lnv-greenSoft border-b border-lnv-greenBorder px-6 py-3.5 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-lnv-greenDark">Último Llamado</span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-lnv-navy">
+                  <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+                  En vivo
+                </span>
+              </div>
+
+              <div id="tv-featured-body" class="p-6 sm:p-10 text-center flex-1 flex flex-col items-center justify-center"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 flex flex-col">
+            <div class="flex-1 bg-white rounded-2xl border border-lnv-border shadow-card overflow-hidden flex flex-col">
+              <div class="bg-lnv-navySoft border-b border-lnv-border px-6 py-3.5 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-lnv-navy">Ventanillas en Atención</span>
+                <span id="tv-last-sync-label" class="text-xs font-medium text-lnv-muted">Actualización automática</span>
+              </div>
+              <div id="tv-windows-board" class="divide-y divide-slate-100 flex-1 flex flex-col justify-center"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Franja inferior: Próximos 5 turnos + Espera -->
+      <div class="bg-white border-t border-lnv-border px-5 sm:px-8 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-lnv-navy mr-1">Próximos en cola:</span>
+          <div id="tv-upcoming-list" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <div class="flex items-center gap-5 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-lnv-muted">En espera:</span>
+            <span id="tv-total-waiting" class="text-lg font-extrabold font-heading text-lnv-navy tabular-nums">0</span>
+          </div>
+          <div class="h-4 w-px bg-lnv-border"></div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-lnv-muted">Espera aprox.:</span>
+            <span id="tv-avg-wait" class="text-lg font-extrabold font-heading text-lnv-greenDark tabular-nums">0 min</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cintillo institucional -->
+      <div class="bg-lnv-navyDeep text-slate-100 px-5 sm:px-8 py-2.5 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-lnv-green shrink-0"></span>
+          <span>Recuerda tener tu DNI o carné de estudiante listo al acercarte a ventanilla · Horario nocturno: 6:00 p. m. – 10:15 p. m.</span>
+        </div>
+        <span class="text-slate-300 font-medium shrink-0">IESTP «Luis Negreiros Vega»</span>
+      </div>
+    </div>
+
+    <div class="mt-3 flex items-center justify-between text-xs text-lnv-slate px-1">
+      <span>Pantalla dedicada para televisor o proyector del hall principal</span>
+      <a href="index.html" class="hover:text-lnv-navy transition underline-offset-2 hover:underline">
+        Volver al Portal del Estudiante
+      </a>
+    </div>
+  </main>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script src="js/turno-core.js"></script>
+  <script>
+    const Core = window.LNVTurnoCore;
+
+    function syncSoundButtonUi() {
+      const enabled = Core.isSoundEnabled();
+      document.getElementById('sound-icon-on').classList.toggle('hidden', !enabled);
+      document.getElementById('sound-icon-off').classList.toggle('hidden', enabled);
+      document.getElementById('sound-label').textContent = enabled ? 'Sonido: Activado' : 'Sonido: Silenciado';
+    }
+
+    function toggleSound() {
+      const next = !Core.isSoundEnabled();
+      Core.setSoundEnabled(next);
+      syncSoundButtonUi();
+      if (next) Core.playInstitutionalChime();
+    }
+
+    function simulateTvReconnect() {
+      const bar = document.getElementById('tv-reconnect-bar');
+      const syncLabel = document.getElementById('tv-last-sync-label');
+      bar.classList.remove('hidden');
+      syncLabel.textContent = 'Reconectando...';
+
+      Core.addAuditLog('ServicioNotificacion', 'Reconexión de pantalla pública: ejecutando GET /api/estado-panel (snapshot) antes de reanudar SSE.');
+
+      setTimeout(() => {
+        bar.classList.add('hidden');
+        syncLabel.textContent = `Sincronizado · ${Core.formatTime(Date.now())}`;
+        Core.addAuditLog('ServicioNotificacion', 'Suscripción SSE restablecida en Pantalla Pública sin pérdida de eventos.');
+        Core.showToast('Señal restablecida', 'La pantalla del hall principal se sincronizó con los turnos vigentes.', 'success');
+        renderPantallaView();
+      }, 650);
+    }
+
+    function toggleTvFullscreen() {
+      const root = document.getElementById('tv-fullscreen-root');
+      try {
+        if (!document.fullscreenElement) {
+          if (root.requestFullscreen) root.requestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+        }
+      } catch (err) {
+        Core.showToast('Pantalla completa', 'Tu navegador restringió la pantalla completa en esta vista.', 'info');
+      }
+    }
+
+    function triggerTvFlash() {
+      const card = document.getElementById('tv-featured-card');
+      if (!card) return;
+      card.classList.remove('animate-tv-flash');
+      void card.offsetWidth;
+      card.classList.add('animate-tv-flash');
+    }
+
+    function renderPantallaView() {
+      const st = Core.getState();
+      const featuredBody = document.getElementById('tv-featured-body');
+      const lastTicket = st.lastCalled ? Core.getTicket(st.lastCalled.ticketCode) : null;
+      const last = st.lastCalled && lastTicket && lastTicket.status !== 'CANCELADO' ? st.lastCalled : null;
+
+      if (!last) {
+        featuredBody.innerHTML = `
+          <div class="py-10 text-center">
+            <p class="text-xs font-bold text-lnv-slate uppercase tracking-widest">En espera de llamado</p>
+            <div class="text-6xl font-extrabold font-heading text-slate-300 mt-2 tabular-nums">---</div>
+            <p class="text-xs text-lnv-muted mt-3">Cuando una ventanilla llame al siguiente turno, aparecerá aquí de inmediato.</p>
+          </div>
+        `;
+      } else {
+        featuredBody.innerHTML = `
+          <div class="flex items-center justify-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-lnv-slate">Turno Llamado</span>
+            ${last.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? Core.getPriorityBadgeHtml(last.priority) : ''}
+          </div>
+          <div class="text-6xl sm:text-7xl font-extrabold font-heading text-lnv-navy tracking-tight my-3 tabular-nums">${Core.escapeHtml(last.ticketCode)}</div>
+
+          <div class="flex items-center justify-center gap-3 my-2">
+            <svg class="w-7 h-7 text-lnv-green shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+            <div class="px-7 py-3 rounded-xl bg-lnv-navy text-white text-xl sm:text-2xl font-extrabold font-heading tracking-wide shadow-sm">
+              ${Core.escapeHtml(last.windowName.toUpperCase())}
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-lnv-border w-full max-w-sm">
+            <p class="text-base font-bold text-lnv-ink">${Core.escapeHtml(last.officeName)}</p>
+            <p class="text-xs sm:text-sm text-lnv-muted mt-0.5">${Core.escapeHtml(last.tramite)}</p>
+          </div>
+        `;
+      }
+
+      const board = document.getElementById('tv-windows-board');
+      board.innerHTML = st.windows.map(w => {
+        const current = Core.getWindowCurrentTicket(w);
+        const validTicket = current && current.status !== 'CANCELADO' ? current : null;
+        const isCalling = w.status === Core.ESTADO_VENTANILLA.LLAMANDO;
+        return `
+          <div class="px-6 py-5 flex items-center justify-between gap-4 transition-colors ${isCalling ? 'bg-lnv-amberSoft/60' : 'bg-white'}">
+            <div class="min-w-0">
+              <div class="text-lg font-extrabold font-heading text-lnv-navy">${Core.escapeHtml(w.name)}</div>
+              <div class="text-xs text-lnv-muted truncate">${Core.escapeHtml(validTicket ? validTicket.officeName : w.areaLabel)}</div>
+            </div>
+
+            <div class="flex items-center gap-4 shrink-0">
+              <div class="text-right">
+                <div class="text-2xl sm:text-3xl font-extrabold font-heading tabular-nums ${validTicket ? 'text-lnv-navy' : 'text-slate-300'}">
+                  ${validTicket ? Core.escapeHtml(validTicket.code) : '—'}
+                </div>
+                ${validTicket && validTicket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? `<div class="mt-0.5">${Core.getPriorityBadgeHtml(validTicket.priority, true)}</div>` : ''}
+              </div>
+              <div class="w-32 flex justify-end">
+                ${Core.getWindowBadgeHtml(w.status)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const waitingQueue = Core.getQueueTickets().filter(t => t.status === 'EN_COLA');
+      const upcoming = document.getElementById('tv-upcoming-list');
+      if (waitingQueue.length === 0) {
+        upcoming.innerHTML = `<span class="text-xs text-lnv-slate">Sin turnos en espera por ahora</span>`;
+      } else {
+        upcoming.innerHTML = waitingQueue.slice(0, 5).map((t, idx) => `
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs sm:text-sm font-extrabold font-heading tabular-nums ${
+            t.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL
+              ? 'bg-lnv-amberSoft border-amber-300 text-amber-900'
+              : idx === 0
+                ? 'bg-lnv-greenSoft border-lnv-greenBorder text-lnv-greenDark'
+                : 'bg-lnv-bg border-lnv-border text-lnv-navy'
+          }">
+            <span>${Core.escapeHtml(t.code)}</span>
+            ${t.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? `<span class="text-[10px] font-bold uppercase opacity-85">Pref</span>` : ''}
+          </span>
+        `).join('');
+      }
+
+      document.getElementById('tv-total-waiting').textContent = waitingQueue.length;
+      const activeWinCount = Math.max(1, st.windows.filter(w => w.enabled && w.status !== Core.ESTADO_VENTANILLA.PAUSA).length);
+      const avgWait = waitingQueue.length === 0 ? 0 : Math.max(2, Math.ceil((waitingQueue.length * 2.5) / activeWinCount));
+      document.getElementById('tv-avg-wait').textContent = `${avgWait} min`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('tv-clock').textContent = Core.formatTime(now);
+      document.getElementById('tv-date').textContent = now.toLocaleDateString('es-PE', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tv-crest').innerHTML = Core.LNV_CREST_SVG;
+      Core.getState();
+      syncSoundButtonUi();
+      renderPantallaView();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Desbloquear audio tras la primera interacción en la pantalla TV
+      document.addEventListener('click', () => Core.unlockAudio(), { once: true });
+
+      Core.subscribeSync((_state, meta) => {
+        renderPantallaView();
+        if (meta && meta.chime) Core.playInstitutionalChime();
+        if (meta && meta.flash) triggerTvFlash();
+      });
+    });
+  </script>
+</body>
+</html>

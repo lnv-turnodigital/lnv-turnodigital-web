@@ -1,0 +1,11 @@
+# Archivos de sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
+node_modules/
+
+# Respaldo local del prototipo inicial monolítico (no subir a GitHub)
+lnv_turnodigital_iestp_luis_negreiros_vega (2).html

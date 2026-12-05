@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intranet Administrativa — LNV TurnoDigital | IESTP «Luis Negreiros Vega»</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6F9;
+      color: #1B2738;
+    }
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F4F6F9; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #C8D3E1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #6E7F94; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-lnv-navy selection:text-white">
+
+  <!-- ======================================================================= -->
+  <!-- PANTALLA DE INICIO DE SESIÓN (SOLO PERSONAL Y SUPERVISOR)               -->
+  <!-- ======================================================================= -->
+  <section id="login-screen" class="min-h-screen flex flex-col justify-between bg-lnv-bg">
+    <div class="h-1.5 w-full bg-lnv-green"></div>
+
+    <div class="flex-1 flex items-center justify-center px-4 py-10">
+      <div class="w-full max-w-md space-y-5">
+        <div class="bg-white rounded-2xl border border-lnv-border shadow-elevated overflow-hidden">
+          <div class="bg-lnv-navy text-white px-6 py-5 flex items-center gap-3.5">
+            <div id="login-crest" class="w-12 h-12 rounded-full bg-white p-0.5 shrink-0 flex items-center justify-center shadow-sm"></div>
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-widest text-lnv-green">Acceso Restringido</p>
+              <h1 class="text-lg font-extrabold tracking-tight">Intranet Administrativa</h1>
+              <p class="text-xs text-slate-200">IESTP «Luis Negreiros Vega» · TurnoDigital</p>
+            </div>
+          </div>
+
+          <form id="login-form" class="p-6 space-y-4" onsubmit="handleLogin(event)">
+            <div>
+              <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-lnv-navy mb-1.5">
+                Usuario institucional
+              </label>
+              <input id="login-username" type="text" autocomplete="username" required
+                placeholder="Ej. ventanilla1 o supervisor"
+                class="w-full rounded-lg border border-lnv-border bg-white px-3.5 py-2.5 text-sm text-lnv-ink focus:outline-none focus:ring-2 focus:ring-lnv-navy/20 focus:border-lnv-navy transition" />
+            </div>
+
+            <div>
+              <label for="login-pin" class="block text-xs font-bold uppercase tracking-wider text-lnv-navy mb-1.5">
+                PIN / Clave de acceso
+              </label>
+              <input id="login-pin" type="password" autocomplete="current-password" required
+                placeholder="Ingresa tu PIN"
+                class="w-full rounded-lg border border-lnv-border bg-white px-3.5 py-2.5 text-sm text-lnv-ink focus:outline-none focus:ring-2 focus:ring-lnv-navy/20 focus:border-lnv-navy transition" />
+            </div>
+
+            <p id="login-error" class="hidden text-xs font-semibold text-lnv-red bg-lnv-redSoft border border-red-200 rounded-lg px-3 py-2"></p>
+
+            <button type="submit"
+              class="w-full py-3 px-4 rounded-lg bg-lnv-navy hover:bg-lnv-navyHover text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
+              <span>Ingresar a la consola</span>
+            </button>
+          </form>
+
+          <!-- Accesos rápidos de demostración para sustentación -->
+          <div class="px-6 pb-6 pt-1">
+            <div class="rounded-xl bg-lnv-bg border border-lnv-border p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lnv-navy">Cuentas de demostración</span>
+                <span class="text-[11px] text-lnv-slate">Clic para autocompletar</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onclick="fillDemoCredentials('ventanilla1', '1001')"
+                  class="text-left px-2.5 py-2 rounded-lg bg-white border border-lnv-border hover:border-lnv-navy transition">
+                  <div class="font-bold text-lnv-navy">Ventanilla 01</div>
+                  <div class="text-[11px] text-lnv-muted font-mono">ventanilla1 · 1001</div>
+                </button>
+                <button type="button" onclick="fillDemoCredentials('ventanilla2', '1002')"
+                  class="text-left px-2.5 py-2 rounded-lg bg-white border border-lnv-border hover:border-lnv-navy transition">
+                  <div class="font-bold text-lnv-navy">Ventanilla 02</div>
+                  <div class="text-[11px] text-lnv-muted font-mono">ventanilla2 · 1002</div>
+                </button>
+                <button type="button" onclick="fillDemoCredentials('ventanilla3', '1003')"
+                  class="text-left px-2.5 py-2 rounded-lg bg-white border border-lnv-border hover:border-lnv-navy transition">
+                  <div class="font-bold text-lnv-navy">Ventanilla 03</div>
+                  <div class="text-[11px] text-lnv-muted font-mono">ventanilla3 · 1003</div>
+                </button>
+                <button type="button" onclick="fillDemoCredentials('supervisor', '2026')"
+                  class="text-left px-2.5 py-2 rounded-lg bg-lnv-greenSoft/70 border border-lnv-greenBorder hover:border-lnv-greenDark transition">
+                  <div class="font-bold text-lnv-greenDark">Supervisor</div>
+                  <div class="text-[11px] text-lnv-muted font-mono">supervisor · 2026</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center text-xs text-lnv-muted">
+          <a href="index.html" class="inline-flex items-center gap-1.5 hover:text-lnv-navy font-medium transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Volver al Portal del Estudiante</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- CONSOLA PRIVADA AUTENTICADA (VENTANILLA Y/O SUPERVISOR)                 -->
+  <!-- ======================================================================= -->
+  <div id="intranet-app" class="hidden min-h-screen flex-col">
+    <header class="bg-lnv-navy text-white shadow-sm sticky top-0 z-30">
+      <div class="h-1.5 w-full bg-lnv-green"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div id="header-crest" class="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center shrink-0 shadow-sm ring-2 ring-white/25"></div>
+            <div class="min-w-0">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">
+                IESTP «Luis Negreiros Vega» · Intranet
+              </h1>
+              <p class="text-xs text-slate-200/90 truncate mt-0.5" id="session-subtitle">
+                Consola Operativa de Atención
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs">
+              <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+              <span id="session-user-badge" class="font-semibold text-white">--</span>
+            </div>
+
+            <a href="pantalla.html" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2zm2 16h6" />
+              </svg>
+              <span>Abrir TV</span>
+            </a>
+
+            <button type="button" onclick="handleLogout()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-300/30 text-xs font-semibold text-white transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span>Cerrar sesión</span>
+            </button>
+
+            <div class="px-3 py-1.5 rounded-lg bg-lnv-navyDeep/80 border border-white/15 text-xs sm:text-sm font-bold font-heading tabular-nums tracking-wide" id="header-clock">
+              --:--:--
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de módulos autorizados según rol -->
+      <nav class="bg-white border-b border-lnv-border text-lnv-muted" aria-label="Módulos de Intranet">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-wrap items-center gap-1 sm:gap-2" id="intranet-tabs">
+            <button type="button" data-tab="ventanilla" onclick="switchIntranetTab('ventanilla')"
+              class="tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-[3px] transition-colors">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>Atención en Ventanilla</span>
+              <span id="nav-queue-badge" class="ml-0.5 px-2 py-0.5 text-[11px] font-bold rounded-full bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder tabular-nums">0</span>
+            </button>
+
+            <button type="button" id="tab-btn-supervisor" data-tab="supervisor" onclick="switchIntranetTab('supervisor')"
+              class="tab-btn hidden flex items-center gap-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold border-b-[3px] transition-colors">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              <span>Panel de Supervisor</span>
+            </button>
+
+            <div id="auto-worker-pill" class="hidden sm:ml-auto flex items-center justify-center gap-1.5 px-2.5 py-1 my-1 rounded-full bg-lnv-greenSoft border border-lnv-greenBorder text-lnv-greenDark text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-lnv-green animate-pulse"></span>
+              <span>Atención automática activa</span>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+      <!-- VISTA: VENTANILLA -->
+      <section id="view-ventanilla" class="intranet-view hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-lnv-border pb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-lnv-greenDark">
+              <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+              Módulo de Personal Administrativo
+            </span>
+            <h2 class="text-2xl sm:text-[26px] font-extrabold text-lnv-navy tracking-tight mt-1">
+              Atención en Ventanilla
+            </h2>
+            <p id="ventanilla-helper-text" class="text-sm text-lnv-muted mt-1">
+              Llama al siguiente estudiante, inicia su atención o deriva un trámite a otra oficina.
+            </p>
+          </div>
+          <div class="text-xs font-semibold text-lnv-muted bg-white border border-lnv-border px-3 py-1.5 rounded-lg self-start md:self-auto">
+            Turno Nocturno · 6:00 p. m. – 10:15 p. m.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5" id="window-selector-grid"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+            <div id="operator-main-card"></div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-lnv-border bg-lnv-bg/60 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-lnv-navy">Estudiantes en espera</h3>
+                  <span id="op-queue-count-pill" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-lnv-navySoft text-lnv-navy tabular-nums">0 en espera</span>
+                </div>
+                <div id="op-queue-filters" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div id="op-shared-queue-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto custom-scroll"></div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-lnv-border bg-lnv-bg/60 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-lnv-navy" id="op-history-title">Últimas atenciones</h3>
+                <span class="text-xs text-lnv-slate">Hoy</span>
+              </div>
+              <div id="op-window-history" class="divide-y divide-slate-100 max-h-60 overflow-y-auto custom-scroll"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA: SUPERVISOR (SOLO ROL SUPERVISOR) -->
+      <section id="view-supervisor" class="intranet-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-lnv-border pb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-lnv-greenDark">
+              <span class="w-2 h-2 rounded-full bg-lnv-green"></span>
+              Supervisión Operativa · Validación Entregable N.° 02
+            </span>
+            <h2 class="text-2xl sm:text-[26px] font-extrabold text-lnv-navy tracking-tight mt-1">
+              Panel de Supervisor y Concurrencia
+            </h2>
+            <p class="text-sm text-lnv-muted mt-1">
+              Monitoreo en vivo de invariantes, control de ventanillas, pruebas de estrés (100 solicitudes) y trazabilidad Java 21.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 self-start sm:self-auto">
+            <span class="px-3 py-1.5 rounded-lg bg-white border border-lnv-border text-xs font-bold text-lnv-navy shadow-card">
+              Equipo 03 · Java 21 Core
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-5 border-l-4 border-l-lnv-navy">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-lnv-muted">Correlativo Actual</span>
+              <code class="text-[11px] font-mono bg-lnv-navySoft text-lnv-navy px-2 py-0.5 rounded font-semibold">AtomicInteger</code>
+            </div>
+            <div id="kpi-correlativo" class="text-3xl font-extrabold font-heading text-lnv-navy mt-2 tabular-nums">000</div>
+            <p class="text-xs text-lnv-muted mt-1.5">Secuencia atómica sin saltos ni colisiones</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-5 border-l-4 border-l-lnv-steel">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-lnv-muted">Turnos en Cola</span>
+              <code class="text-[11px] font-mono bg-lnv-steelSoft text-lnv-steel px-2 py-0.5 rounded font-semibold">PriorityBlockingQueue(100)</code>
+            </div>
+            <div class="flex items-baseline gap-1.5 mt-2">
+              <span id="kpi-queue" class="text-3xl font-extrabold font-heading text-lnv-navy tabular-nums">0</span>
+              <span class="text-sm font-semibold text-lnv-slate tabular-nums">/ 100</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+              <div id="kpi-queue-bar" class="h-full bg-lnv-steel rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="kpi-queue-priority-sub" class="text-[11px] text-lnv-muted mt-1.5 tabular-nums">Preferenciales: 0 · Regulares: 0</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-5 border-l-4 border-l-lnv-green">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-lnv-muted">Atenciones</span>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder">0 duplicados</span>
+            </div>
+            <div id="kpi-completed" class="text-3xl font-extrabold font-heading text-lnv-navy mt-2 tabular-nums">0</div>
+            <p id="kpi-cancelled-sub" class="text-xs text-lnv-muted mt-1.5 tabular-nums">Cancelados: 0 · Rechazados (503): 0</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-lnv-border shadow-card p-5 border-l-4 border-l-lnv-slate">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-lnv-muted">Ventanillas</span>
+              <code class="text-[11px] font-mono bg-slate-100 text-lnv-ink px-2 py-0.5 rounded font-semibold">ConcurrentHashMap</code>
+            </div>
+            <div class="flex items-baseline gap-1.5 mt-2">
+              <span id="kpi-active-windows" class="text-3xl font-extrabold font-heading text-lnv-navy tabular-nums">3</span>
+              <span class="text-sm font-semibold text-lnv-slate tabular-nums">/ 3 operativas</span>
+            </div>
+            <p id="kpi-windows-summary" class="text-xs text-lnv-muted mt-1.5 tabular-nums">En atención: 0 · Pausadas/Cerradas: 0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lnv-border shadow-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <span class="font-bold text-lnv-navy">Invariante Matemática:</span>
+            <span class="font-mono bg-lnv-bg border border-lnv-border px-3 py-1 rounded-lg text-lnv-ink tabular-nums" id="invariant-equation">
+              Emitidos (0) = En Cola (0) + En Atención (0) + Atendidos (0) + Cancelados (0)
+            </span>
+          </div>
+          <div id="invariant-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lnv-greenSoft border border-lnv-greenBorder text-lnv-greenDark text-xs font-bold self-start md:self-auto shrink-0">
+            <span>Invariante Verificada</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-lnv-border bg-lnv-bg/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-lnv-navy uppercase tracking-wide">Control de Ventanillas (Habilitar / Deshabilitar)</h3>
+              <p class="text-xs text-lnv-muted mt-0.5">
+                Si una ventanilla se pausa o deshabilita, las ventanillas activas continúan consumiendo de la misma <code class="font-mono">PriorityBlockingQueue</code> sin inanición.
+              </p>
+            </div>
+            <span class="text-xs font-semibold text-lnv-steel">Ficha 01 · Contingencia operativa</span>
+          </div>
+          <div id="supervisor-windows-grid" class="p-5 grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-lnv-border bg-lnv-bg/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-lnv-navy uppercase tracking-wide">Laboratorio de Concurrencia y Contingencia</h3>
+              <p class="text-xs text-lnv-muted mt-0.5">
+                Pruebas reproducibles de admisión atómica, saturación controlada (HTTP 503), carrera CAS y reinicio bajo <code class="font-mono">ReentrantLock</code>.
+              </p>
+            </div>
+
+            <label class="inline-flex items-center gap-3 cursor-pointer select-none bg-white border border-lnv-border px-3.5 py-2 rounded-lg shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-bold text-lnv-navy">Procesar cola automáticamente</div>
+                <div class="text-[11px] text-lnv-muted">Hilos <code class="font-mono">VentanillaWorker</code> (~1.2 s)</div>
+              </div>
+              <div class="relative">
+                <input type="checkbox" id="toggle-auto-worker" class="sr-only peer" onchange="handleToggleAutoWorkers(this.checked)" />
+                <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-lnv-green"></div>
+              </div>
+            </label>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <button type="button" onclick="handleRunBurst(25)"
+              class="flex flex-col items-start text-left p-3.5 rounded-xl border border-lnv-border hover:border-lnv-navy hover:bg-lnv-navySoft/60 transition">
+              <div class="flex items-center gap-2 text-lnv-navy font-bold text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0 text-lnv-steel" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>Simular ráfaga (25)</span>
+              </div>
+              <p class="text-xs text-lnv-muted mt-1.5 leading-snug">Emite 25 tickets rápidos validando correlativos únicos.</p>
+            </button>
+
+            <button type="button" onclick="handleRunBurst(100)"
+              class="flex flex-col items-start text-left p-3.5 rounded-xl border border-lnv-border hover:border-lnv-navy hover:bg-lnv-navySoft/60 transition">
+              <div class="flex items-center gap-2 text-lnv-navy font-bold text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0 text-lnv-navy" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+                <span>Prueba de estrés (100)</span>
+              </div>
+              <p class="text-xs text-lnv-muted mt-1.5 leading-snug">Valida tope 100 y rechazos HTTP 503 sin alterar el correlativo.</p>
+            </button>
+
+            <button type="button" onclick="handleRunRace()"
+              class="flex flex-col items-start text-left p-3.5 rounded-xl border border-lnv-greenBorder bg-lnv-greenSoft/40 hover:border-lnv-green hover:bg-lnv-greenSoft transition">
+              <div class="flex items-center gap-2 text-lnv-navy font-bold text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0 text-lnv-greenDark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span>Carrera Cancelar vs. Llamar</span>
+              </div>
+              <p class="text-xs text-lnv-muted mt-1.5 leading-snug">Compite <code class="font-mono">replace(EN_COLA)</code> entre cancelación y 2 ventanillas.</p>
+            </button>
+
+            <button type="button" id="btn-toggle-emission" onclick="Core.toggleGlobalEmission()"
+              class="flex flex-col items-start text-left p-3.5 rounded-xl border border-lnv-border hover:border-amber-500 hover:bg-lnv-amberSoft/40 transition">
+              <div class="flex items-center gap-2 text-lnv-ink font-bold text-xs sm:text-sm" id="btn-emission-title">
+                <span>Pausar emisión global</span>
+              </div>
+              <p class="text-xs text-lnv-muted mt-1.5 leading-snug" id="btn-emission-desc">Rechaza nuevas solicitudes con HTTP 503.</p>
+            </button>
+
+            <button type="button" onclick="openResetModal()"
+              class="flex flex-col items-start text-left p-3.5 rounded-xl border border-red-200 bg-lnv-redSoft/40 hover:border-lnv-red hover:bg-lnv-redSoft transition">
+              <div class="flex items-center gap-2 text-lnv-red font-bold text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reinicio diario (Lock)</span>
+              </div>
+              <p class="text-xs text-lnv-muted mt-1.5 leading-snug">Exige <code class="font-mono">en_cola == 0</code> y <code class="font-mono">en_atencion == 0</code>.</p>
+            </button>
+          </div>
+
+          <div id="supervisor-feedback-box" class="hidden mx-5 mb-5 rounded-xl border p-4 text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lnv-border shadow-card overflow-hidden">
+          <div class="px-5 py-4 border-b border-lnv-border bg-lnv-bg/60 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-lnv-navy uppercase tracking-wide">Bitácora de Auditoría Concurrente</h3>
+              <p class="text-xs text-lnv-muted mt-0.5">
+                Trazabilidad en tiempo real de <code class="font-mono">GeneradorTickets</code>, <code class="font-mono">GestorColas</code>, <code class="font-mono">VentanillaWorker</code>, <code class="font-mono">ServicioNotificacion</code> y <code class="font-mono">Supervisor</code>.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="audit-count-pill" class="text-xs font-mono text-lnv-muted tabular-nums">0 eventos</span>
+              <button type="button" onclick="Core.clearAuditLog()"
+                class="text-xs font-semibold text-lnv-muted hover:text-lnv-navy px-3 py-1.5 rounded-lg border border-lnv-border bg-white transition">
+                Limpiar bitácora
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-80 overflow-y-auto custom-scroll">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead class="bg-lnv-bg border-b border-lnv-border sticky top-0 z-10">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-lnv-muted">
+                  <th class="py-2.5 px-4 whitespace-nowrap">Hora</th>
+                  <th class="py-2.5 px-4 whitespace-nowrap">Componente Java</th>
+                  <th class="py-2.5 px-4">Evento / Evidencia de Sincronización</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-body" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-white border-t border-lnv-border mt-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-lnv-muted">
+        <div>
+          <strong class="text-lnv-navy font-semibold">IESTP «Luis Negreiros Vega»</strong> · Consola Privada de Atención y Supervisión
+        </div>
+        <div class="flex items-center gap-3">
+          <span>Equipo 03 (LNV TurnoDigital)</span>
+          <span class="text-lnv-border" aria-hidden="true">|</span>
+          <a href="index.html" class="text-lnv-slate hover:text-lnv-navy transition underline-offset-2 hover:underline">
+            Portal del Estudiante
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL GENÉRICO -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-lnv-navyDeep/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-xl border border-lnv-border shadow-elevated max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-lnv-border flex items-center justify-between bg-lnv-bg/70">
+        <h3 id="modal-title" class="text-sm font-bold text-lnv-navy">Confirmar operación</h3>
+        <button type="button" onclick="Core.closeModal()" class="text-lnv-slate hover:text-lnv-ink p-1 rounded" aria-label="Cerrar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 text-sm text-lnv-ink space-y-2.5"></div>
+      <div class="px-5 py-3.5 bg-lnv-bg/60 border-t border-lnv-border flex items-center justify-end gap-2.5">
+        <button type="button" onclick="Core.closeModal()" class="px-4 py-2 rounded-lg border border-lnv-border bg-white text-xs font-semibold text-lnv-ink hover:bg-lnv-bg transition">
+          Volver
+        </button>
+        <button type="button" id="modal-confirm-btn" class="px-4 py-2 rounded-lg bg-lnv-navy text-white text-xs font-semibold hover:bg-lnv-navyHover transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE DERIVACIÓN DE TURNO -->
+  <div id="derive-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-lnv-navyDeep/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-xl border border-lnv-border shadow-elevated max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-lnv-border flex items-center justify-between bg-lnv-bg/70">
+        <h3 class="text-sm font-bold text-lnv-navy">Derivar a otra oficina</h3>
+        <button type="button" onclick="closeDeriveModal()" class="text-lnv-slate hover:text-lnv-ink p-1 rounded" aria-label="Cerrar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-lnv-muted leading-relaxed">
+          La atención del turno <strong id="derive-source-code" class="text-lnv-navy"></strong> se cerrará en esta ventanilla y se generará un nuevo turno para el estudiante en la oficina de destino.
+        </p>
+        <div>
+          <label for="derive-office-select" class="block text-xs font-semibold text-lnv-ink mb-1.5">Oficina de destino</label>
+          <select id="derive-office-select" onchange="updateDeriveProcedures()"
+            class="w-full rounded-lg border border-lnv-border px-3 py-2 text-sm text-lnv-ink focus:outline-none focus:border-lnv-navy"></select>
+        </div>
+        <div>
+          <label for="derive-tramite-select" class="block text-xs font-semibold text-lnv-ink mb-1.5">Trámite de destino</label>
+          <select id="derive-tramite-select"
+            class="w-full rounded-lg border border-lnv-border px-3 py-2 text-sm text-lnv-ink focus:outline-none focus:border-lnv-navy"></select>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-lnv-bg/60 border-t border-lnv-border flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeDeriveModal()" class="px-4 py-2 rounded-lg border border-lnv-border bg-white text-xs font-semibold text-lnv-ink hover:bg-lnv-bg transition">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmDeriveTicket()" class="px-4 py-2 rounded-lg bg-lnv-navy text-white text-xs font-semibold hover:bg-lnv-navyHover transition">
+          Confirmar derivación
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script src="js/turno-core.js"></script>
+  <script>
+    const Core = window.LNVTurnoCore;
+
+    let currentSession = null;
+    let activeTab = 'ventanilla';
+    let selectedWindowId = 1;
+    let operatorQueueFilter = 'ALL';
+    let autoWorkerInterval = null;
+
+    // =========================================================================
+    // AUTENTICACIÓN Y CONTROL DE ACCESO POR ROL
+    // =========================================================================
+    function fillDemoCredentials(user, pin) {
+      document.getElementById('login-username').value = user;
+      document.getElementById('login-pin').value = pin;
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('login-username').value;
+      const pin = document.getElementById('login-pin').value;
+      const errEl = document.getElementById('login-error');
+
+      const session = Core.loginIntranet(user, pin);
+      if (!session) {
+        errEl.textContent = 'Usuario o PIN incorrecto. Verifica tus credenciales institucionales.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      document.getElementById('login-pin').value = '';
+      applySession(session);
+      Core.showToast('Sesión iniciada', `Bienvenido, ${session.displayName}.`, 'success');
+    }
+
+    function handleLogout() {
+      stopLocalAutoWorkerLoop();
+      Core.logoutIntranet();
+      currentSession = null;
+      document.getElementById('intranet-app').classList.add('hidden');
+      document.getElementById('intranet-app').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function applySession(session) {
+      currentSession = session;
+      document.getElementById('login-screen').classList.add('hidden');
+      const app = document.getElementById('intranet-app');
+      app.classList.remove('hidden');
+      app.classList.add('flex');
+
+      document.getElementById('session-user-badge').textContent = session.roleLabel;
+      document.getElementById('session-subtitle').textContent =
+        session.role === 'supervisor'
+          ? 'Supervisión Operativa y Control de Ventanillas'
+          : `Módulo asignado: Ventanilla 0${session.windowId}`;
+
+      const supTabBtn = document.getElementById('tab-btn-supervisor');
+      if (session.role === 'supervisor') {
+        supTabBtn.classList.remove('hidden');
+        activeTab = 'supervisor';
+      } else {
+        supTabBtn.classList.add('hidden');
+        selectedWindowId = session.windowId || 1;
+        activeTab = 'ventanilla';
+      }
+
+      switchIntranetTab(activeTab);
+      syncAutoWorkerLoop();
+    }
+
+    function switchIntranetTab(tabName) {
+      if (!currentSession) return;
+      if (tabName === 'supervisor' && currentSession.role !== 'supervisor') {
+        tabName = 'ventanilla';
+      }
+
+      activeTab = tabName;
+      document.querySelectorAll('.intranet-view').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        if (isTarget) {
+          btn.classList.add('border-lnv-green', 'text-lnv-navy', 'bg-lnv-navySoft/40');
+          btn.classList.remove('border-transparent', 'text-lnv-muted', 'hover:text-lnv-navy', 'hover:bg-lnv-bg/70');
+        } else {
+          btn.classList.remove('border-lnv-green', 'text-lnv-navy', 'bg-lnv-navySoft/40');
+          btn.classList.add('border-transparent', 'text-lnv-muted', 'hover:text-lnv-navy', 'hover:bg-lnv-bg/70');
+        }
+      });
+
+      renderIntranet();
+    }
+
+    // =========================================================================
+    // ACCIONES DE VENTANILLA Y DERIVACIÓN
+    // =========================================================================
+    function selectOperatorWindow(windowId) {
+      selectedWindowId = windowId;
+      renderVentanillaView();
+    }
+
+    function setOperatorQueueFilter(filterId) {
+      operatorQueueFilter = filterId;
+      renderVentanillaView();
+    }
+
+    function requestCancelWindowTicket(windowId) {
+      const st = Core.getState();
+      const win = st.windows.find(w => w.id === windowId);
+      const current = Core.getWindowCurrentTicket(win);
+      if (!win || !current) return;
+
+      const defaultReason = win.status === Core.ESTADO_VENTANILLA.LLAMANDO
+        ? 'No se presentó al llamado'
+        : 'Cancelado durante atención';
+
+      Core.openModal(
+        '¿Cancelar turno en ventanilla?',
+        `<p>Se cancelará el turno <strong class="text-lnv-navy">${Core.escapeHtml(current.code)}</strong> actualmente en <strong>${Core.escapeHtml(win.name)}</strong>.</p>
+         <p class="text-xs text-lnv-muted">Motivo sugerido: <strong>${defaultReason}</strong>. El turno pasará a estado <code class="font-mono">CANCELADO</code> y la ventanilla quedará disponible para llamar al siguiente estudiante.</p>`,
+        'Sí, cancelar turno',
+        'bg-lnv-red hover:bg-red-700',
+        () => {
+          const res = Core.cancelWindowTicket(windowId, defaultReason);
+          if (res.ok) {
+            Core.showToast('Turno cancelado', `El turno ${res.ticket.code} fue cancelado y ${win.name} quedó disponible.`, 'info');
+          } else {
+            Core.showToast('No se pudo cancelar', res.reason, 'warning');
+          }
+          renderIntranet();
+        }
+      );
+    }
+
+    function requestCancelQueueTicket(code) {
+      const ticket = Core.getTicket(code);
+      if (!ticket || ticket.status !== 'EN_COLA') return;
+
+      Core.openModal(
+        '¿Cancelar turno en espera?',
+        `<p>Estás por cancelar el turno <strong class="text-lnv-navy">${Core.escapeHtml(ticket.code)}</strong> (${Core.escapeHtml(ticket.officeName)} · ${Core.escapeHtml(ticket.tramite)}).</p>
+         <p class="text-xs text-lnv-muted">El turno será retirado de la cola compartida y no podrá ser llamado por ninguna ventanilla.</p>`,
+        'Sí, cancelar turno',
+        'bg-lnv-red hover:bg-red-700',
+        () => {
+          const actor = currentSession ? currentSession.roleLabel : 'Personal';
+          const res = Core.cancelTicketCore(code, actor);
+          if (res.ok) {
+            Core.showToast('Turno cancelado', `El turno ${code} fue retirado de la fila.`, 'info');
+          } else {
+            Core.showToast('No se pudo cancelar', res.reason, 'warning');
+          }
+          renderIntranet();
+        }
+      );
+    }
+
+    function requestReclassifyToRegular(windowId) {
+      const st = Core.getState();
+      const win = st.windows.find(w => w.id === windowId);
+      const current = Core.getWindowCurrentTicket(win);
+      if (!win || !current || current.priority !== Core.PRIORIDAD_TURNO.PREFERENCIAL) return;
+
+      Core.openModal(
+        'Cambiar turno Preferencial a Regular',
+        `<p>El turno <strong class="text-lnv-navy">${Core.escapeHtml(current.code)}</strong> declaró atención preferencial (${Core.escapeHtml(current.priorityReason || 'Sin motivo')}).</p>
+         <p class="text-xs text-lnv-muted">Si al validar en ventanilla verificas que <strong>no corresponde atención preferencial</strong>, el turno se reclasificará a <strong>REGULAR</strong> y volverá a la fila general según su orden, liberando ${Core.escapeHtml(win.name)}.</p>`,
+        'Cambiar a Regular',
+        'bg-lnv-amber hover:bg-amber-700',
+        () => {
+          const res = Core.reclassifyToRegularInWindow(windowId, 'No acredita condición preferencial');
+          if (res.ok) {
+            Core.showToast('Turno cambiado a Regular', `${res.ticket.code} regresó a la cola regular en el puesto #${res.position}.`, 'warning');
+          } else {
+            Core.showToast('No se pudo reclasificar', res.reason, 'error');
+          }
+          renderIntranet();
+        }
+      );
+    }
+
+    function openDeriveModal() {
+      const st = Core.getState();
+      const win = st.windows.find(w => w.id === selectedWindowId);
+      const current = Core.getWindowCurrentTicket(win);
+      if (!win || !current) return;
+
+      document.getElementById('derive-source-code').textContent = current.code;
+      const officeSelect = document.getElementById('derive-office-select');
+      officeSelect.innerHTML = Core.OFFICES.map(o => `<option value="${o.id}">${o.name} (${o.id})</option>`).join('');
+      const otherOffice = Core.OFFICES.find(o => o.id !== current.officeId) || Core.OFFICES[0];
+      officeSelect.value = otherOffice.id;
+      updateDeriveProcedures();
+
+      const modal = document.getElementById('derive-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updateDeriveProcedures() {
+      const officeId = document.getElementById('derive-office-select').value;
+      const office = Core.getOfficeById(officeId);
+      document.getElementById('derive-tramite-select').innerHTML = office.tramites
+        .map(t => `<option value="${Core.escapeHtml(t)}">${Core.escapeHtml(t)}</option>`)
+        .join('');
+    }
+
+    function closeDeriveModal() {
+      const modal = document.getElementById('derive-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeriveTicket() {
+      const targetOfficeId = document.getElementById('derive-office-select').value;
+      const targetTramite = document.getElementById('derive-tramite-select').value;
+      const res = Core.deriveTicketInWindow(selectedWindowId, targetOfficeId, targetTramite);
+      closeDeriveModal();
+
+      if (!res.ok) {
+        Core.showToast('No se pudo derivar', res.reason, 'error');
+        return;
+      }
+
+      Core.showToast('Trámite derivado', `Se cerró ${res.originalCode} y se emitió el nuevo turno ${res.ticket.code}.`, 'success');
+      renderIntranet();
+    }
+
+    // =========================================================================
+    // ACCIONES DE SUPERVISOR
+    // =========================================================================
+    function setSupervisorFeedback(html, tone = 'success') {
+      const box = document.getElementById('supervisor-feedback-box');
+      const styles = {
+        success: 'bg-lnv-greenSoft border-lnv-greenBorder text-lnv-greenDark',
+        warning: 'bg-lnv-amberSoft border-amber-300 text-amber-900',
+        error: 'bg-lnv-redSoft border-red-200 text-red-900',
+        info: 'bg-lnv-navySoft border-lnv-border text-lnv-navy'
+      };
+      box.className = `mx-5 mb-5 rounded-xl border p-4 text-xs sm:text-sm leading-relaxed ${styles[tone] || styles.info}`;
+      box.innerHTML = html;
+    }
+
+    function handleRunBurst(count) {
+      const res = Core.runConcurrencyBurst(count);
+      if (res.rejected > 0) {
+        setSupervisorFeedback(
+          `<strong>Prueba de Estrés (${res.count} solicitudes en ${res.elapsed} ms):</strong> Admitidos (HTTP 201): <strong>${res.admitted}</strong> (${res.preferentialAdmitted} preferenciales) · Rechazados (HTTP 503 - Cota 100): <strong>${res.rejected}</strong> · Códigos duplicados: <strong>0</strong> · Secuencia sin saltos: <strong>${res.noGaps ? 'VERIFICADA (' + String(res.correlativo).padStart(3, '0') + ')' : 'ERROR'}</strong>.`,
+          'warning'
+        );
+      } else {
+        setSupervisorFeedback(
+          `<strong>Ráfaga Concurrente (${res.count} solicitudes en ${res.elapsed} ms):</strong> Admitidos (HTTP 201): <strong>${res.admitted}</strong> (${res.preferentialAdmitted} preferenciales priorizados) · En cola actual: <strong>${res.queueLength}/100</strong> · Duplicados: <strong>0</strong> · Correlativo: <strong>${String(res.correlativo).padStart(3, '0')}</strong>.`,
+          'success'
+        );
+      }
+      Core.showToast('Prueba concurrente ejecutada', `${res.admitted} admitidos (${res.preferentialAdmitted} pref.), ${res.rejected} rechazados (503).`, res.rejected > 0 ? 'warning' : 'success');
+    }
+
+    function handleRunRace() {
+      const res = Core.runCancelVsCallRace();
+      if (!res.ok) {
+        Core.showToast('Emisión pausada', res.reason, 'warning');
+        return;
+      }
+
+      if (res.winner === 'window') {
+        setSupervisorFeedback(
+          `<strong>Carrera Atómica sobre <span class="font-mono">${Core.escapeHtml(res.targetCode)}</span> · Ganador: ${Core.escapeHtml(res.winALabel)}</strong><br/>
+          • <strong>${Core.escapeHtml(res.winALabel)}:</strong> ejecutó <code class="font-mono">replace(${Core.escapeHtml(res.targetCode)}, EN_COLA, LLAMADO)</code> &rarr; <strong>ÉXITO</strong> (asignación única).<br/>
+          • <strong>${Core.escapeHtml(res.winBLabel)}:</strong> intento simultáneo &rarr; <strong>OMITIDO</strong> (cero doble atención).<br/>
+          • <strong>Estudiante (Cancelar):</strong> ejecutó <code class="font-mono">replace(${Core.escapeHtml(res.targetCode)}, EN_COLA, CANCELADO)</code> &rarr; <strong>RECHAZADO</strong> (estado actual: LLAMADO).`,
+          'info'
+        );
+        Core.showToast('Carrera CAS verificada', `Ganó ${res.winALabel}; se rechazó la cancelación y la segunda ventanilla lo omitió.`, 'info');
+      } else {
+        setSupervisorFeedback(
+          `<strong>Carrera Atómica sobre <span class="font-mono">${Core.escapeHtml(res.targetCode)}</span> · Ganador: Cancelación del Estudiante</strong><br/>
+          • <strong>Estudiante (Cancelar):</strong> ejecutó <code class="font-mono">replace(${Core.escapeHtml(res.targetCode)}, EN_COLA, CANCELADO)</code> &rarr; <strong>ÉXITO</strong>.<br/>
+          • <strong>${Core.escapeHtml(res.winALabel)} y ${Core.escapeHtml(res.winBLabel)}:</strong> detectaron estado <code class="font-mono">CANCELADO</code> &rarr; <strong>OMITIDO</strong> (ningún turno cancelado es atendido ni mostrado en pantalla).`,
+          'success'
+        );
+        Core.showToast('Carrera CAS verificada', `Ganó la cancelación de ${res.targetCode}; ninguna ventanilla lo llamó.`, 'success');
+      }
+    }
+
+    function openResetModal() {
+      const st = Core.getState();
+      const enEspera = st.queueCodes.length;
+      const enAtencion = st.windows.filter(w => w.currentTicketCode !== null).length;
+
+      Core.openModal(
+        'Reinicio Diario de Correlativo (ReentrantLock)',
+        `<p>Esta operación adquiere <code class="font-mono text-xs bg-lnv-bg px-1.5 py-0.5 rounded">lockReinicio.lock()</code> en <strong class="text-lnv-navy">GeneradorTickets</strong> para reiniciar el <code class="font-mono text-xs">AtomicInteger</code> a <strong>000</strong>.</p>
+         <div class="rounded-lg bg-lnv-bg border border-lnv-border p-3 text-xs space-y-1.5 font-mono">
+           <div class="flex justify-between"><span>en_cola:</span><strong class="${enEspera > 0 ? 'text-lnv-red' : 'text-lnv-greenDark'}">${enEspera}</strong></div>
+           <div class="flex justify-between"><span>en_atencion:</span><strong class="${enAtencion > 0 ? 'text-lnv-red' : 'text-lnv-greenDark'}">${enAtencion}</strong></div>
+         </div>
+         <p class="text-xs text-lnv-muted">Regla obligatoria: el reinicio solo procede si ambos contadores son exactamente 0.</p>`,
+        'Ejecutar reinicio',
+        'bg-lnv-red hover:bg-red-700',
+        () => {
+          const res = Core.executeDailyReset();
+          if (!res.ok) {
+            setSupervisorFeedback(
+              `<strong>Reinicio rechazado por ReentrantLock:</strong> Existen <strong>${res.enEspera}</strong> turno(s) en cola y <strong>${res.enAtencion}</strong> en atención. Vacíe y finalice los turnos activos antes de reiniciar el correlativo.`,
+              'error'
+            );
+            Core.showToast('Reinicio bloqueado', 'Condición en_cola == 0 y en_atencion == 0 no cumplida.', 'error');
+            return;
+          }
+          setSupervisorFeedback(
+            `<strong>Reinicio diario completado:</strong> El contador <code class="font-mono">AtomicInteger</code> fue restablecido a <strong>000</strong> bajo exclusión mutua (<code class="font-mono">ReentrantLock</code>).`,
+            'success'
+          );
+          Core.showToast('Correlativo reiniciado', 'El contador diario volvió a 000 de forma segura.', 'success');
+        }
+      );
+    }
+
+    function handleToggleAutoWorkers(enabled) {
+      Core.setAutoWorkersActive(enabled);
+      if (enabled) {
+        Core.showToast('Atención automática iniciada', 'Las ventanillas operativas atenderán la cola automáticamente.', 'success');
+      }
+      syncAutoWorkerLoop();
+    }
+
+    function stopLocalAutoWorkerLoop() {
+      if (autoWorkerInterval) {
+        clearInterval(autoWorkerInterval);
+        autoWorkerInterval = null;
+      }
+    }
+
+    function syncAutoWorkerLoop() {
+      const st = Core.getState();
+      if (currentSession && currentSession.role === 'supervisor' && st.autoWorkersActive) {
+        if (!autoWorkerInterval) {
+          autoWorkerInterval = setInterval(() => Core.runAutoWorkerTick(), 1200);
+        }
+      } else {
+        stopLocalAutoWorkerLoop();
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE VISTAS DE INTRANET
+    // =========================================================================
+    function renderIntranet() {
+      if (!currentSession) return;
+      const st = Core.getState();
+
+      document.getElementById('nav-queue-badge').textContent = st.queueCodes.length;
+      const pill = document.getElementById('auto-worker-pill');
+      pill.classList.toggle('hidden', !st.autoWorkersActive);
+
+      renderVentanillaView();
+      if (currentSession.role === 'supervisor') {
+        renderSupervisorView();
+      }
+    }
+
+    function renderVentanillaView() {
+      const st = Core.getState();
+      const isOperatorRestricted = currentSession && currentSession.role === 'operator';
+
+      document.getElementById('ventanilla-helper-text').textContent = isOperatorRestricted
+        ? `Operando en tu ventanilla asignada (Ventanilla 0${currentSession.windowId}). Puedes consultar el estado de las demás ventanillas.`
+        : 'Selecciona cualquier ventanilla para llamar al siguiente estudiante, iniciar su atención o derivar un trámite.';
+
+      const selectorGrid = document.getElementById('window-selector-grid');
+      selectorGrid.innerHTML = st.windows.map(w => {
+        const isSelected = w.id === selectedWindowId;
+        const currentTicket = Core.getWindowCurrentTicket(w);
+        const isOwn = isOperatorRestricted && w.id === currentSession.windowId;
+        return `
+          <button type="button" onclick="selectOperatorWindow(${w.id})"
+            class="p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 ${
+              isSelected
+                ? 'bg-white border-lnv-navy ring-2 ring-lnv-navy/15 shadow-card'
+                : 'bg-white/80 border-lnv-border hover:bg-white hover:border-lnv-steel/50'
+            }">
+            <div class="flex items-start justify-between gap-2 w-full">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-extrabold font-heading text-lnv-navy">${Core.escapeHtml(w.name)}</span>
+                  ${isOwn ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-lnv-navy text-white">Tuya</span>` : ''}
+                </div>
+                <div class="text-xs text-lnv-muted truncate">${Core.escapeHtml(w.areaLabel)}</div>
+              </div>
+              ${Core.getWindowBadgeHtml(w.status)}
+            </div>
+            <div class="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100 w-full">
+              <span class="text-lnv-muted truncate">Atiende: <strong class="text-lnv-ink">${Core.escapeHtml(w.operator)}</strong></span>
+              <span class="font-bold font-heading tabular-nums shrink-0 ml-2 ${currentTicket ? 'text-lnv-navy' : 'text-lnv-slate'}">
+                ${currentTicket ? Core.escapeHtml(currentTicket.code) : 'Libre'}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const win = st.windows.find(w => w.id === selectedWindowId) || st.windows[0];
+      const currentTicket = Core.getWindowCurrentTicket(win);
+      const canOperateWindow = !isOperatorRestricted || win.id === currentSession.windowId;
+      const elapsed = win.serviceStartTime ? Core.formatDuration(Date.now() - Core.toMs(win.serviceStartTime)) : '00:00';
+
+      let bodyHtml = '';
+      if (!win.enabled || win.status === Core.ESTADO_VENTANILLA.DESHABILITADA) {
+        bodyHtml = `
+          <div class="py-10 px-6 text-center bg-lnv-redSoft/40 rounded-xl border border-dashed border-red-300">
+            <div class="w-12 h-12 rounded-full bg-lnv-redSoft text-lnv-red mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+            </div>
+            <h4 class="text-base font-bold text-lnv-red">${Core.escapeHtml(win.name)} deshabilitada por Supervisión</h4>
+            <p class="text-xs text-lnv-muted mt-1.5 max-w-md mx-auto">
+              Esta ventanilla se encuentra cerrada temporalmente. Para volver a atender, solicite su habilitación al Supervisor.
+            </p>
+          </div>
+        `;
+      } else if (win.status === Core.ESTADO_VENTANILLA.PAUSA) {
+        bodyHtml = `
+          <div class="py-10 px-6 text-center bg-lnv-bg/80 rounded-xl border border-dashed border-lnv-border">
+            <div class="w-12 h-12 rounded-full bg-slate-200 text-lnv-muted mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h4 class="text-base font-bold text-lnv-ink">${Core.escapeHtml(win.name)} en pausa</h4>
+            <p class="text-xs text-lnv-muted mt-1.5 max-w-md mx-auto">
+              Mientras esta ventanilla esté en pausa, las demás ventanillas activas seguirán atendiendo a los estudiantes en espera.
+            </p>
+          </div>
+        `;
+      } else if (!currentTicket) {
+        bodyHtml = `
+          <div class="py-10 px-6 text-center bg-lnv-bg/80 rounded-xl border border-dashed border-lnv-border">
+            <div class="w-12 h-12 rounded-full bg-lnv-greenSoft text-lnv-greenDark mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <h4 class="text-base font-bold text-lnv-navy">
+              ${st.queueCodes.length > 0 ? 'Ventanilla lista para llamar' : 'Sin estudiantes esperando'}
+            </h4>
+            <p class="text-xs text-lnv-muted mt-1.5 max-w-md mx-auto leading-relaxed">
+              ${st.queueCodes.length > 0
+                ? `Hay <strong>${st.queueCodes.length}</strong> estudiante(s) en la fila. Presiona <strong>Llamar siguiente</strong> para atender al próximo turno.`
+                : 'No hay estudiantes esperando por ahora. La ventanilla quedará lista para el próximo turno.'}
+            </p>
+          </div>
+        `;
+      } else {
+        const isPref = currentTicket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL;
+        const prefBoxHtml = isPref
+          ? `<div class="mt-4 rounded-xl border border-amber-300 bg-lnv-amberSoft/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+               <div class="text-xs">
+                 <div class="flex items-center gap-2 font-bold text-amber-900">
+                   <span>Validación de Atención Preferencial</span>
+                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${currentTicket.priorityStatus === 'VALIDADO' ? 'bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder' : 'bg-white text-amber-900 border border-amber-300'}">
+                     ${currentTicket.priorityStatus === 'VALIDADO' ? 'Validado ✓' : 'Pendiente de validar'}
+                   </span>
+                 </div>
+                 <p class="text-amber-900/90 mt-0.5">Motivo declarado: <strong>${Core.escapeHtml(currentTicket.priorityReason || 'Atención preferencial')}</strong></p>
+               </div>
+             </div>`
+          : '';
+
+        bodyHtml = `
+          <div class="rounded-xl border ${win.status === Core.ESTADO_VENTANILLA.LLAMANDO ? 'border-amber-300 bg-lnv-amberSoft/40' : 'border-blue-200 bg-lnv-infoSoft/35'} p-5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-widest text-lnv-muted">Turno actual</span>
+                  ${Core.getPriorityBadgeHtml(currentTicket.priority)}
+                </div>
+                <div class="text-4xl sm:text-5xl font-extrabold font-heading text-lnv-navy tracking-tight mt-0.5 tabular-nums">${Core.escapeHtml(currentTicket.code)}</div>
+                <p class="text-xs font-medium text-lnv-slate mt-0.5 tabular-nums">${Core.escapeHtml(currentTicket.fullCode)}</p>
+              </div>
+              <div class="bg-white rounded-xl border border-lnv-border px-4 py-2.5 text-right shadow-card">
+                <span class="text-[11px] font-semibold text-lnv-muted block">Tiempo transcurrido</span>
+                <span class="text-2xl font-extrabold font-heading text-lnv-navy tabular-nums" id="op-live-timer">${elapsed}</span>
+              </div>
+            </div>
+
+            ${prefBoxHtml}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-4 border-t border-lnv-border/80 text-xs">
+              <div>
+                <span class="text-lnv-muted block">Oficina</span>
+                <strong class="text-lnv-ink">${Core.escapeHtml(currentTicket.officeName)}</strong>
+              </div>
+              <div>
+                <span class="text-lnv-muted block">Trámite</span>
+                <strong class="text-lnv-ink">${Core.escapeHtml(currentTicket.tramite)}</strong>
+              </div>
+              <div>
+                <span class="text-lnv-muted block">DNI / Código</span>
+                <strong class="text-lnv-ink tabular-nums">${Core.escapeHtml(currentTicket.dni || 'No registrado')}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const isCurrentPref = currentTicket && currentTicket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL;
+      const canCall = canOperateWindow && win.enabled && win.status === Core.ESTADO_VENTANILLA.DISPONIBLE && !currentTicket && st.queueCodes.length > 0;
+      const canRecall = canOperateWindow && win.enabled && win.status === Core.ESTADO_VENTANILLA.LLAMANDO && currentTicket !== null;
+      const canStart = canOperateWindow && win.enabled && win.status === Core.ESTADO_VENTANILLA.LLAMANDO && currentTicket !== null;
+      const canFinish = canOperateWindow && win.enabled && win.status === Core.ESTADO_VENTANILLA.ATENDIENDO && currentTicket !== null;
+      const canDerive = canOperateWindow && win.enabled && win.status === Core.ESTADO_VENTANILLA.ATENDIENDO && currentTicket !== null;
+      const canCancel = canOperateWindow && win.enabled && (win.status === Core.ESTADO_VENTANILLA.LLAMANDO || win.status === Core.ESTADO_VENTANILLA.ATENDIENDO) && currentTicket !== null;
+      const canReclassify = canOperateWindow && win.enabled && isCurrentPref && (win.status === Core.ESTADO_VENTANILLA.LLAMANDO || win.status === Core.ESTADO_VENTANILLA.ATENDIENDO);
+      const canPauseToggle = canOperateWindow && win.enabled && !currentTicket;
+
+      const readOnlyNotice = !canOperateWindow
+        ? `<div class="rounded-lg bg-lnv-steelSoft border border-lnv-border px-3.5 py-2.5 text-xs text-lnv-navy flex items-center justify-between gap-2">
+             <span>Estás viendo <strong>${Core.escapeHtml(win.name)}</strong> en modo solo lectura. Tu sesión corresponde a <strong>Ventanilla 0${currentSession.windowId}</strong>.</span>
+             <button type="button" onclick="selectOperatorWindow(${currentSession.windowId})" class="shrink-0 font-bold underline hover:text-lnv-navyHover">Ir a mi ventanilla</button>
+           </div>`
+        : '';
+
+      document.getElementById('operator-main-card').innerHTML = `
+        <div class="px-5 py-4 border-b border-lnv-border bg-lnv-bg/60 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-lnv-navy">${Core.escapeHtml(win.name)} · ${Core.escapeHtml(win.areaLabel)}</h3>
+            <p class="text-xs text-lnv-muted">Personal a cargo: <strong class="text-lnv-ink">${Core.escapeHtml(win.operator)}</strong></p>
+          </div>
+          ${Core.getWindowBadgeHtml(win.status)}
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-5">
+          ${readOnlyNotice}
+          ${bodyHtml}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="Core.callNextInWindow(${win.id})" ${canCall ? '' : 'disabled'}
+              class="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-lnv-navy hover:bg-lnv-navyHover text-white font-semibold text-sm shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+              <span>Llamar siguiente</span>
+            </button>
+
+            <button type="button" onclick="Core.startAttentionInWindow(${win.id})" ${canStart ? '' : 'disabled'}
+              class="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-lnv-green hover:bg-lnv-greenDark text-white font-semibold text-sm shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>${isCurrentPref ? 'Validar pref. e iniciar' : 'Iniciar atención'}</span>
+            </button>
+
+            <button type="button" onclick="Core.recallCurrentInWindow(${win.id})" ${canRecall ? '' : 'disabled'}
+              class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-amber-300 bg-lnv-amberSoft hover:bg-amber-200/70 text-amber-900 font-semibold text-xs sm:text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M12 6v12m-4.5-6h.01M19.07 4.93a10 10 0 010 14.14"/></svg>
+              <span>Volver a llamar</span>
+            </button>
+
+            <button type="button" onclick="Core.finishAttentionInWindow(${win.id})" ${canFinish ? '' : 'disabled'}
+              class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-lnv-navyDeep hover:bg-lnv-navy text-white font-semibold text-xs sm:text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Finalizar atención</span>
+            </button>
+
+            <button type="button" onclick="openDeriveModal()" ${canDerive ? '' : 'disabled'}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-lnv-border bg-white hover:bg-lnv-navySoft hover:border-lnv-navy text-lnv-ink font-semibold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              <span>Derivar a otra oficina</span>
+            </button>
+
+            <button type="button" onclick="requestCancelWindowTicket(${win.id})" ${canCancel ? '' : 'disabled'}
+              class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-red-200 bg-lnv-redSoft/60 hover:bg-lnv-redSoft text-lnv-red font-semibold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              <span>Cancelar turno</span>
+            </button>
+
+            ${isCurrentPref ? `
+            <button type="button" onclick="requestReclassifyToRegular(${win.id})" ${canReclassify ? '' : 'disabled'}
+              class="sm:col-span-2 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-amber-300 bg-lnv-amberSoft/70 hover:bg-lnv-amberSoft text-amber-900 font-semibold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+              <span>No corresponde preferencial · Cambiar a turno Regular</span>
+            </button>` : ''}
+
+            <button type="button" onclick="Core.togglePauseWindow(${win.id})" ${canPauseToggle ? '' : 'disabled'}
+              class="sm:col-span-2 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border transition font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed ${
+                win.status === Core.ESTADO_VENTANILLA.PAUSA
+                  ? 'border-lnv-greenBorder bg-lnv-greenSoft text-lnv-greenDark hover:bg-lnv-green hover:text-white'
+                  : 'border-lnv-border bg-white hover:bg-lnv-bg text-lnv-ink'
+              }">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>${win.status === Core.ESTADO_VENTANILLA.PAUSA ? 'Reanudar ventanilla' : 'Pausar ventanilla'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const filterChips = [
+        { id: 'ALL', label: 'Todos' },
+        { id: 'PREF', label: 'Preferencial' },
+        { id: 'SEC', label: 'SEC' },
+        { id: 'TES', label: 'TES' },
+        { id: 'REG', label: 'REG' },
+        { id: 'BIE', label: 'BIE' }
+      ];
+      document.getElementById('op-queue-filters').innerHTML = filterChips.map(f => {
+        const active = operatorQueueFilter === f.id;
+        return `
+          <button type="button" onclick="setOperatorQueueFilter('${f.id}')"
+            class="px-2.5 py-1 rounded-md text-[11px] font-bold transition border ${
+              active
+                ? 'bg-lnv-navy text-white border-lnv-navy'
+                : 'bg-white text-lnv-muted border-lnv-border hover:border-lnv-navy hover:text-lnv-navy'
+            }">${f.label}</button>
+        `;
+      }).join('');
+
+      const filteredQueue = Core.getQueueTickets()
+        .map((t, realIdx) => ({ ticket: t, fifoPos: realIdx + 1 }))
+        .filter(item => {
+          if (operatorQueueFilter === 'ALL') return true;
+          if (operatorQueueFilter === 'PREF') return item.ticket.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL;
+          return item.ticket.officeId === operatorQueueFilter;
+        });
+
+      document.getElementById('op-queue-count-pill').textContent = `${filteredQueue.length} en espera`;
+      const qList = document.getElementById('op-shared-queue-list');
+      if (filteredQueue.length === 0) {
+        qList.innerHTML = `<div class="p-6 text-center text-xs text-lnv-slate">No hay estudiantes en espera para este filtro.</div>`;
+      } else {
+        qList.innerHTML = filteredQueue.slice(0, 30).map(({ ticket: t, fifoPos }) => `
+          <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-lnv-bg/60 transition ${t.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? 'bg-lnv-amberSoft/25' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xs font-bold text-lnv-slate w-6 tabular-nums">#${fifoPos}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-extrabold font-heading text-lnv-navy tabular-nums">${Core.escapeHtml(t.code)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-lnv-navySoft text-[10px] font-bold text-lnv-navy">${Core.escapeHtml(t.officeId)}</span>
+                  ${t.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL ? Core.getPriorityBadgeHtml(t.priority, true) : ''}
+                </div>
+                <p class="text-xs text-lnv-muted truncate">${Core.escapeHtml(t.tramite)}${t.dni ? ' · DNI ' + Core.escapeHtml(t.dni) : ''}${t.priorityReason ? ' · ' + Core.escapeHtml(t.priorityReason) : ''}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <span class="text-xs font-bold text-lnv-ink tabular-nums block">${Core.formatDuration(Date.now() - Core.toMs(t.createdAt))}</span>
+                <span class="text-[10px] text-lnv-slate">esperando</span>
+              </div>
+              <button type="button" onclick="requestCancelQueueTicket('${Core.escapeHtml(t.code)}')" title="Cancelar turno en espera"
+                class="p-1.5 rounded-lg border border-red-200 bg-lnv-redSoft/60 hover:bg-lnv-redSoft text-lnv-red transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('') + (filteredQueue.length > 30 ? `<div class="p-2.5 text-center text-[11px] text-lnv-muted bg-lnv-bg">y ${filteredQueue.length - 30} turnos adicionales en fila...</div>` : '');
+      }
+
+      document.getElementById('op-history-title').textContent = `Últimas atenciones · ${win.name}`;
+      const histList = document.getElementById('op-window-history');
+      if (win.history.length === 0) {
+        histList.innerHTML = `<div class="p-5 text-center text-xs text-lnv-slate">Todavía no se finalizan atenciones en ${Core.escapeHtml(win.name)}.</div>`;
+      } else {
+        histList.innerHTML = win.history.slice(0, 6).map(h => `
+          <div class="px-5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <span class="font-bold font-heading text-lnv-navy tabular-nums">${Core.escapeHtml(h.code)}</span>
+              <span class="text-lnv-muted ml-1.5 truncate">${Core.escapeHtml(h.tramite)}</span>
+              ${h.derivedNote ? `<span class="ml-1.5 text-[10px] font-bold text-lnv-steel bg-lnv-steelSoft px-1.5 py-0.5 rounded">${Core.escapeHtml(h.derivedNote)}</span>` : ''}
+            </div>
+            <span class="text-lnv-slate tabular-nums shrink-0">${Core.escapeHtml(h.finishedAt)} (${Core.escapeHtml(h.duration)})</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderSupervisorView() {
+      const st = Core.getState();
+      const enCola = st.queueCodes.length;
+      const enAtencion = st.windows.filter(w => w.currentTicketCode !== null).length;
+      const atendidos = st.completedCodes.length;
+      const cancelados = st.cancelledCodes.length;
+      const operationalWins = st.windows.filter(w => w.enabled && w.status !== Core.ESTADO_VENTANILLA.PAUSA).length;
+      const inactiveWins = st.windows.length - operationalWins;
+
+      document.getElementById('kpi-correlativo').textContent = String(st.atomicCorrelativo).padStart(3, '0');
+      document.getElementById('kpi-queue').textContent = enCola;
+      document.getElementById('kpi-queue-bar').style.width = `${Math.min(100, enCola)}%`;
+      const qTickets = Core.getQueueTickets();
+      const prefWaiting = qTickets.filter(t => t.priority === Core.PRIORIDAD_TURNO.PREFERENCIAL).length;
+      const regWaiting = qTickets.length - prefWaiting;
+      const qPrioSub = document.getElementById('kpi-queue-priority-sub');
+      if (qPrioSub) qPrioSub.textContent = `Preferenciales: ${prefWaiting} · Regulares: ${regWaiting}`;
+      document.getElementById('kpi-completed').textContent = atendidos;
+      document.getElementById('kpi-cancelled-sub').textContent = `Cancelados: ${cancelados} · Rechazos (503/409): ${st.totalRechazados503 || 0} / ${st.totalRechazados409 || 0}`;
+      document.getElementById('kpi-active-windows').textContent = operationalWins;
+      document.getElementById('kpi-windows-summary').textContent = `En atención: ${enAtencion} · Pausadas/Cerradas: ${inactiveWins}`;
+
+      const autoToggle = document.getElementById('toggle-auto-worker');
+      if (autoToggle) autoToggle.checked = !!st.autoWorkersActive;
+
+      const sumCheck = enCola + enAtencion + atendidos + cancelados;
+      const isOk = st.totalEmitidosSesion === sumCheck;
+      document.getElementById('invariant-equation').textContent =
+        `Emitidos (${st.totalEmitidosSesion}) = En Cola (${enCola}) + En Atención (${enAtencion}) + Atendidos (${atendidos}) + Cancelados (${cancelados})`;
+
+      const invBadge = document.getElementById('invariant-status-badge');
+      if (isOk) {
+        invBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lnv-greenSoft border border-lnv-greenBorder text-lnv-greenDark text-xs font-bold self-start md:self-auto shrink-0';
+        invBadge.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>Invariante Verificada</span>`;
+      } else {
+        invBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lnv-redSoft border border-red-300 text-lnv-red text-xs font-bold self-start md:self-auto shrink-0';
+        invBadge.textContent = 'Desfase Detectado';
+      }
+
+      document.getElementById('supervisor-windows-grid').innerHTML = st.windows.map(w => `
+        <div class="rounded-xl border border-lnv-border bg-lnv-bg/40 p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-extrabold font-heading text-lnv-navy">${Core.escapeHtml(w.name)}</div>
+              <div class="text-xs text-lnv-muted">${Core.escapeHtml(w.operator)}</div>
+            </div>
+            ${Core.getWindowBadgeHtml(w.status)}
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-lnv-border">
+            <span class="text-xs font-mono text-lnv-muted">
+              ${w.currentTicketCode ? `Turno: <strong class="text-lnv-navy">${Core.escapeHtml(w.currentTicketCode)}</strong>` : 'Sin turno asignado'}
+            </span>
+            <button type="button" onclick="Core.toggleSupervisorWindow(${w.id})" ${w.currentTicketCode ? 'disabled' : ''}
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                w.enabled
+                  ? 'border-lnv-border bg-white text-lnv-ink hover:bg-lnv-redSoft hover:border-red-200 hover:text-lnv-red'
+                  : 'border-lnv-greenBorder bg-lnv-greenSoft text-lnv-greenDark hover:bg-lnv-green hover:text-white'
+              }">
+              ${w.enabled ? 'Deshabilitar' : 'Habilitar'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      const btnTitle = document.getElementById('btn-emission-title');
+      const btnDesc = document.getElementById('btn-emission-desc');
+      if (st.emisionPausada) {
+        btnTitle.innerHTML = `<svg class="w-4 h-4 shrink-0 text-lnv-greenDark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="text-lnv-greenDark">Reanudar emisión</span>`;
+        btnDesc.textContent = 'Actualmente detenida (HTTP 503). Haz clic para restaurar.';
+      } else {
+        btnTitle.innerHTML = `<svg class="w-4 h-4 shrink-0 text-lnv-amber" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>Pausar emisión global</span>`;
+        btnDesc.textContent = 'Rechaza nuevas solicitudes con HTTP 503.';
+      }
+
+      renderAuditLog();
+    }
+
+    function renderAuditLog() {
+      const st = Core.getState();
+      document.getElementById('audit-count-pill').textContent = `${st.auditLog.length} eventos`;
+      const tbody = document.getElementById('audit-log-body');
+      if (st.auditLog.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-lnv-slate">Sin eventos registrados.</td></tr>`;
+        return;
+      }
+
+      const compStyles = {
+        GeneradorTickets: 'bg-lnv-navySoft text-lnv-navy border border-lnv-border',
+        GestorColas: 'bg-slate-100 text-lnv-ink border border-lnv-border',
+        VentanillaWorker: 'bg-lnv-steelSoft text-lnv-steel border border-blue-200/80',
+        ServicioNotificacion: 'bg-lnv-greenSoft text-lnv-greenDark border border-lnv-greenBorder',
+        Supervisor: 'bg-lnv-amberSoft text-amber-900 border border-amber-300/80'
+      };
+
+      tbody.innerHTML = st.auditLog.slice(0, 60).map(item => `
+        <tr class="hover:bg-lnv-bg/60">
+          <td class="py-2.5 px-4 font-mono text-[11px] text-lnv-slate whitespace-nowrap tabular-nums">${Core.escapeHtml(item.time)}</td>
+          <td class="py-2.5 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded font-mono text-[11px] font-semibold ${compStyles[item.component] || 'bg-slate-100 text-lnv-ink'}">
+              ${Core.escapeHtml(item.component)}
+            </span>
+          </td>
+          <td class="py-2.5 px-4 text-lnv-ink">${Core.escapeHtml(item.detail)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateClocksAndTimers() {
+      const clock = document.getElementById('header-clock');
+      if (clock) clock.textContent = Core.formatTime(Date.now());
+
+      const st = Core.getState();
+      const win = st.windows.find(w => w.id === selectedWindowId);
+      const timerEl = document.getElementById('op-live-timer');
+      if (win && win.serviceStartTime && timerEl) {
+        timerEl.textContent = Core.formatDuration(Date.now() - Core.toMs(win.serviceStartTime));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('login-crest').innerHTML = Core.LNV_CREST_SVG;
+      document.getElementById('header-crest').innerHTML = Core.LNV_CREST_SVG;
+      Core.getState();
+
+      const existingSession = Core.getIntranetSession();
+      if (existingSession) {
+        applySession(existingSession);
+      }
+
+      updateClocksAndTimers();
+      setInterval(updateClocksAndTimers, 1000);
+      Core.subscribeSync(() => {
+        renderIntranet();
+        syncAutoWorkerLoop();
+      });
+    });
+  </script>
+</body>
+</html>
