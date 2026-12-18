@@ -161,6 +161,16 @@
     }
   ];
 
+  const PRIMARY_AREAS_BY_WINDOW = {
+    1: ['SEC', 'BIE'],
+    2: ['TES'],
+    3: ['REG']
+  };
+
+  function getPrimaryAreasForWindow(windowId) {
+    return PRIMARY_AREAS_BY_WINDOW[windowId] || [];
+  }
+
   // =========================================================================
   // UTILIDADES DE FECHA, HORA Y FORMATO
   // =========================================================================
@@ -225,6 +235,9 @@
       totalEmitidosSesion: 0,
       totalRechazados503: 0,
       totalRechazados409: 0,
+      preferencialesSeguidos: 0,
+      adelantosAntiInanicion: 0,
+      qrValidatedCodes: {},
       issuedFullCodes: [],
       queueCodes: [],
       ticketsByCode: {},
@@ -235,7 +248,8 @@
         {
           id: 1,
           name: 'Ventanilla 01',
-          areaLabel: 'Secretaría / Atención General',
+          areaLabel: 'Secretaría y Bienestar · Apoyo General',
+          primaryOffices: ['SEC', 'BIE'],
           operator: 'Sra. Marisol Quispe',
           enabled: true,
           status: ESTADO_VENTANILLA.DISPONIBLE,
@@ -246,7 +260,8 @@
         {
           id: 2,
           name: 'Ventanilla 02',
-          areaLabel: 'Tesorería / Atención General',
+          areaLabel: 'Tesorería · Apoyo General',
+          primaryOffices: ['TES'],
           operator: 'Sr. Ricardo Huamán',
           enabled: true,
           status: ESTADO_VENTANILLA.DISPONIBLE,
@@ -257,7 +272,8 @@
         {
           id: 3,
           name: 'Ventanilla 03',
-          areaLabel: 'Registros / Atención General',
+          areaLabel: 'Registros · Apoyo General',
+          primaryOffices: ['REG'],
           operator: 'Srta. Carla Salazar',
           enabled: true,
           status: ESTADO_VENTANILLA.DISPONIBLE,
@@ -293,7 +309,19 @@
     }
     parsed.queueSeqCounter = parsed.queueSeqCounter || parsed.atomicCorrelativo || 0;
     parsed.totalRechazados409 = parsed.totalRechazados409 || 0;
+    parsed.preferencialesSeguidos = parsed.preferencialesSeguidos || 0;
+    parsed.adelantosAntiInanicion = parsed.adelantosAntiInanicion || 0;
+    parsed.qrValidatedCodes = parsed.qrValidatedCodes || {};
     parsed.ticketsByCode = parsed.ticketsByCode || {};
+    const areaLabelsById = {
+      1: 'Secretaría y Bienestar · Apoyo General',
+      2: 'Tesorería · Apoyo General',
+      3: 'Registros · Apoyo General'
+    };
+    parsed.windows.forEach(w => {
+      w.primaryOffices = getPrimaryAreasForWindow(w.id);
+      if (areaLabelsById[w.id]) w.areaLabel = areaLabelsById[w.id];
+    });
     Object.values(parsed.ticketsByCode).forEach(t => {
       if (!t.priority) t.priority = PRIORIDAD_TURNO.REGULAR;
       if (t.priorityReason === undefined) t.priorityReason = '';
@@ -530,6 +558,7 @@
   }
 
   function handleRemoteRefresh(forceFlash = false) {
+    if (javaBackendActive) return;
     const latest = readStateFromStorage();
     if (!latest) return;
     if ((latest.version || 0) === lastSeenVersion) return;
@@ -552,19 +581,21 @@
 
   if (syncChannel) {
     syncChannel.onmessage = (event) => {
+      if (javaBackendActive) return;
       const data = event.data || {};
       handleRemoteRefresh(!!data.flash);
     };
   }
 
   global.addEventListener('storage', (event) => {
+    if (javaBackendActive) return;
     if (event.key === STORAGE_KEY) {
       handleRemoteRefresh(false);
     }
   });
 
-  // Respaldo ligero cada 700 ms (garantiza sincronización incluso bajo file:// estricto)
-  setInterval(() => {
+  // Respaldo ligero cada 700 ms (solo en modo local sin backend Java)
+  const localSyncTimer = setInterval(() => {
     handleRemoteRefresh(false);
   }, 700);
 
@@ -833,14 +864,55 @@
       return { ok: false };
     }
 
+    // Limpiar códigos inválidos al frente si existieran
+    st.queueCodes = st.queueCodes.filter(c => {
+      const cand = st.ticketsByCode[c];
+      return cand && cand.status === 'EN_COLA';
+    });
+
     let nextTicket = null;
-    while (st.queueCodes.length > 0) {
-      const candidateCode = st.queueCodes.shift();
-      const candidate = st.ticketsByCode[candidateCode];
-      if (candidate && candidate.status === 'EN_COLA') {
-        nextTicket = candidate;
-        break;
+    let routingMode = 'Afinidad de área';
+    if (st.queueCodes.length > 0) {
+      const primaryAreas = getPrimaryAreasForWindow(win.id);
+      const pickWithAffinity = (preferential) => {
+        const matchTier = (c) => {
+          const tk = st.ticketsByCode[c];
+          if (!tk) return false;
+          return preferential
+            ? tk.priority === PRIORIDAD_TURNO.PREFERENCIAL
+            : tk.priority !== PRIORIDAD_TURNO.PREFERENCIAL;
+        };
+        const affinityIdx = st.queueCodes.findIndex(c => matchTier(c) && primaryAreas.includes(st.ticketsByCode[c]?.officeId));
+        if (affinityIdx !== -1) return { idx: affinityIdx, mode: 'Afinidad de área' };
+        const fallbackIdx = st.queueCodes.findIndex(matchTier);
+        if (fallbackIdx !== -1) return { idx: fallbackIdx, mode: 'Apoyo polivalente' };
+        return null;
+      };
+
+      const prefChoice = pickWithAffinity(true);
+      const regChoice = pickWithAffinity(false);
+
+      let selection = null;
+      if (prefChoice && (!regChoice || (st.preferencialesSeguidos || 0) < 3)) {
+        selection = prefChoice;
+        st.preferencialesSeguidos = (st.preferencialesSeguidos || 0) + 1;
+      } else if (regChoice) {
+        if (prefChoice && (st.preferencialesSeguidos || 0) >= 3) {
+          st.adelantosAntiInanicion = (st.adelantosAntiInanicion || 0) + 1;
+          addAuditLogInternal(
+            'GestorColas',
+            `Política anti-inanición (3:1): turno REGULAR ${st.queueCodes[regChoice.idx]} avanza tras 3 preferenciales consecutivos.`
+          );
+        }
+        selection = regChoice;
+        st.preferencialesSeguidos = 0;
+      } else {
+        selection = { idx: 0, mode: 'Apoyo polivalente' };
       }
+
+      routingMode = selection.mode;
+      const [chosenCode] = st.queueCodes.splice(selection.idx, 1);
+      nextTicket = st.ticketsByCode[chosenCode] || null;
     }
 
     if (!nextTicket) {
@@ -872,7 +944,7 @@
 
     addAuditLogInternal(
       'VentanillaWorker',
-      `${win.name} ejecutó take() de PriorityBlockingQueue -> replace(${nextTicket.code}, EN_COLA, LLAMADO) [${nextTicket.priority}] asignado exclusivamente.`
+      `${win.name} ejecutó take() de PriorityBlockingQueue -> replace(${nextTicket.code}, EN_COLA, LLAMADO) [${nextTicket.priority} · ${routingMode}] asignado exclusivamente.`
     );
     addAuditLogInternal('ServicioNotificacion', `SSE broadcast -> ${nextTicket.code} (${nextTicket.priority}) llamado en ${win.name} (CopyOnWriteArrayList · < 150 ms).`);
 
@@ -1244,13 +1316,14 @@
 
   function executeDailyReset() {
     const st = getState();
+    const emisionPausada = !!st.emisionPausada;
     const enEspera = st.queueCodes.length;
     const enAtencion = st.windows.filter(w => w.currentTicketCode !== null).length;
 
-    if (enEspera > 0 || enAtencion > 0) {
-      addAuditLogInternal('GeneradorTickets', `ReentrantLock BLOQUEÓ reinicio diario: turnos activos detectados (en_cola=${enEspera}, en_atencion=${enAtencion}).`);
+    if (!emisionPausada || enEspera > 0 || enAtencion > 0) {
+      addAuditLogInternal('GeneradorTickets', `ReentrantLock BLOQUEÓ reinicio diario (emision_pausada=${emisionPausada}, en_cola=${enEspera}, en_atencion=${enAtencion}).`);
       saveState();
-      return { ok: false, enEspera, enAtencion };
+      return { ok: false, emisionPausada, enEspera, enAtencion };
     }
 
     st.atomicCorrelativo = 0;
@@ -1258,6 +1331,9 @@
     st.totalEmitidosSesion = 0;
     st.totalRechazados503 = 0;
     st.totalRechazados409 = 0;
+    st.preferencialesSeguidos = 0;
+    st.adelantosAntiInanicion = 0;
+    st.qrValidatedCodes = {};
     st.completedCodes = [];
     st.cancelledCodes = [];
     st.ticketsByCode = {};
@@ -1427,6 +1503,297 @@
       : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-lnv-muted border border-lnv-border text-[11px] font-semibold">Atención Regular</span>`;
   }
 
+  // =========================================================================
+  // SOPORTE QR LOCAL + PUENTE DUAL CON SERVIDOR JAVA 21 (/api/*)
+  // =========================================================================
+  let javaBackendActive = false;
+  let javaMysqlConnected = false;
+  let backendPollStarted = false;
+
+  function buildQrPayload(ticket) {
+    if (!ticket) return '';
+    if (ticket.qrPayload) return ticket.qrPayload;
+    return `LNV|${ticket.code}|${ticket.fullCode}|${ticket.officeId}|${ticket.priority}|LOCAL`;
+  }
+
+  function buildQrPreviewSvg(text) {
+    const str = String(text || 'LNV');
+    const size = 21;
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const isFinder = (r, c) =>
+      (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    const finderPixel = (r, c, r0, c0) => {
+      const dr = r - r0;
+      const dc = c - c0;
+      if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true;
+      if (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4) return true;
+      return false;
+    };
+
+    let rects = '';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        let on = false;
+        if (r < 7 && c < 7) on = finderPixel(r, c, 0, 0);
+        else if (r < 7 && c >= size - 7) on = finderPixel(r, c, 0, size - 7);
+        else if (r >= size - 7 && c < 7) on = finderPixel(r, c, size - 7, 0);
+        else if (!isFinder(r, c)) {
+          const bitSeed = (hash ^ (r * 31 + c * 17 + str.charCodeAt((r + c) % str.length))) >>> 0;
+          on = (bitSeed & 1) === 1;
+        }
+        if (on) {
+          rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#132F5B"/>`;
+        }
+      }
+    }
+    return `<svg viewBox="0 0 ${size + 2} ${size + 2}" class="w-28 h-28 mx-auto rounded-lg border border-lnv-border bg-white p-1" role="img" aria-label="Código QR de turno">${rects}</svg>`;
+  }
+
+  function validateQrLocal(input) {
+    const st = getState();
+    const raw = String(input || '').trim();
+    if (!raw) {
+      return { ok: true, estado: 'INVALIDO_O_ALTERADO', codigoTurno: null, detalle: 'Ingresa un código de turno o contenido QR.' };
+    }
+
+    let code = raw.toUpperCase();
+    if (raw.startsWith('LNV|')) {
+      const parts = raw.split('|');
+      if (parts.length !== 6) {
+        return { ok: true, estado: 'INVALIDO_O_ALTERADO', codigoTurno: null, detalle: 'Formato de payload QR inválido.' };
+      }
+      code = parts[1].toUpperCase();
+    }
+
+    const ticket = st.ticketsByCode[code];
+    if (!ticket || ticket.status === 'CANCELADO') {
+      return {
+        ok: true,
+        estado: 'CANCELADO_O_NO_AUTORIZADO',
+        codigoTurno: code,
+        detalle: ticket ? 'Turno cancelado: acceso no autorizado.' : 'El turno no existe en la sesión activa.'
+      };
+    }
+
+    st.qrValidatedCodes = st.qrValidatedCodes || {};
+    const prev = st.qrValidatedCodes[code] || 0;
+    if (prev >= 1) {
+      st.qrValidatedCodes[code] = prev + 1;
+      addAuditLogInternal('ServicioQR', `Validación QR (${code}): DUPLICADO (lectura #${prev + 1}).`);
+      saveState();
+      return {
+        ok: true,
+        estado: 'DUPLICADO',
+        codigoTurno: code,
+        detalle: `QR ya validado anteriormente (lectura #${prev + 1}).`
+      };
+    }
+
+    st.qrValidatedCodes[code] = 1;
+    addAuditLogInternal('ServicioQR', `Validación QR (${code}): VALIDO · Estado ${ticket.status}.`);
+    saveState();
+    return {
+      ok: true,
+      estado: 'VALIDO',
+      codigoTurno: code,
+      detalle: `QR auténtico · Estado actual del turno: ${ticket.status}`
+    };
+  }
+
+  async function fetchBackendState() {
+    if (typeof fetch !== 'function' || typeof location === 'undefined') return false;
+    if (!location.protocol.startsWith('http') || location.hostname.endsWith('github.io')) return false;
+
+    try {
+      const resp = await fetch('/api/estado', { cache: 'no-store' });
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      if (!data || data.backend !== 'JAVA21') return false;
+
+      const firstConnection = !javaBackendActive;
+      javaBackendActive = true;
+      javaMysqlConnected = !!data.mysqlConectado;
+      if (firstConnection) {
+        clearInterval(localSyncTimer);
+      }
+
+      const incomingVersion = data.version || 0;
+      const remoteChime = (data.chimeSeq || 0) > lastSeenChimeSeq;
+      const changed = firstConnection || incomingVersion !== lastSeenVersion;
+
+      if (!changed && !remoteChime) {
+        return true;
+      }
+
+      sharedState = normalizeLoadedState(data);
+      lastSeenVersion = incomingVersion;
+      lastSeenChimeSeq = data.chimeSeq || 0;
+
+      notifyListeners({
+        isRemote: !firstConnection,
+        chime: remoteChime,
+        flash: remoteChime
+      });
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function startBackendDetection() {
+    if (backendPollStarted || typeof fetch !== 'function' || typeof location === 'undefined') return;
+    if (!location.protocol.startsWith('http') || location.hostname.endsWith('github.io')) return;
+    backendPollStarted = true;
+
+    fetchBackendState().then(connected => {
+      if (connected) {
+        setInterval(fetchBackendState, 700);
+      }
+    });
+  }
+
+  async function postApiForm(endpoint, params = {}) {
+    const body = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) body.append(k, String(v));
+    });
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: body.toString()
+    });
+    const data = await resp.json();
+    await fetchBackendState();
+    return { httpStatus: resp.status, ...data };
+  }
+
+  const actions = {
+    async emitTicket(officeId, tramite, dni, source, priority, priorityReason) {
+      if (!javaBackendActive) {
+        return emitTicketCore(officeId, tramite, dni, source, priority, priorityReason);
+      }
+      const r = await postApiForm('/api/turnos', { officeId, tramite, dni, source, priority, priorityReason });
+      if (r.ok) return r;
+      const existingTicket = r.existingCode ? getTicket(r.existingCode) : null;
+      return { ok: false, status: r.status || r.httpStatus, reason: r.reason || 'Error al emitir', existingTicket };
+    },
+    async cancelTicket(code, actor) {
+      if (!javaBackendActive) return cancelTicketCore(code, actor);
+      return postApiForm('/api/turnos/cancelar', { code, actor });
+    },
+    async callNext(windowId) {
+      if (!javaBackendActive) return callNextInWindow(windowId);
+      const r = await postApiForm('/api/ventanillas/llamar', { windowId });
+      if (!r.ok && r.reason) showToast('Ventanilla', r.reason, 'info');
+      return !!r.ok;
+    },
+    async recallCurrent(windowId) {
+      if (!javaBackendActive) { recallCurrentInWindow(windowId); return; }
+      await postApiForm('/api/ventanillas/rellamar', { windowId });
+      showToast('Llamado repetido', 'Se volvió a anunciar el turno en la pantalla del hall.', 'info');
+    },
+    async startAttention(windowId) {
+      if (!javaBackendActive) { startAttentionInWindow(windowId); return; }
+      await postApiForm('/api/ventanillas/iniciar', { windowId });
+    },
+    async finishAttention(windowId) {
+      if (!javaBackendActive) return finishAttentionInWindow(windowId);
+      return postApiForm('/api/ventanillas/finalizar', { windowId });
+    },
+    async cancelWindowTicket(windowId, reason) {
+      if (!javaBackendActive) return cancelWindowTicket(windowId, reason);
+      return postApiForm('/api/ventanillas/cancelar', { windowId, reason });
+    },
+    async reclassifyToRegular(windowId, reason) {
+      if (!javaBackendActive) return reclassifyToRegularInWindow(windowId, reason);
+      const r = await postApiForm('/api/ventanillas/reclasificar', { windowId, reason });
+      return r.ok ? { ok: true, ticket: { code: 'Turno' }, position: r.position } : r;
+    },
+    async deriveTicket(windowId, targetOfficeId, targetTramite) {
+      if (!javaBackendActive) return deriveTicketInWindow(windowId, targetOfficeId, targetTramite);
+      return postApiForm('/api/ventanillas/derivar', { windowId, targetOfficeId, targetTramite });
+    },
+    async togglePauseWindow(windowId) {
+      if (!javaBackendActive) { togglePauseWindow(windowId); return; }
+      await postApiForm('/api/ventanillas/pausar', { windowId });
+    },
+    async toggleSupervisorWindow(windowId) {
+      if (!javaBackendActive) { toggleSupervisorWindow(windowId); return; }
+      await postApiForm('/api/ventanillas/habilitar', { windowId });
+    },
+    async toggleGlobalEmission() {
+      if (!javaBackendActive) return toggleGlobalEmission();
+      const r = await postApiForm('/api/supervisor/emision', {});
+      return !!r.emisionPausada;
+    },
+    async runConcurrencyBurst(count) {
+      if (!javaBackendActive) return runConcurrencyBurst(count);
+      return postApiForm('/api/supervisor/rafaga', { count });
+    },
+    async runCancelVsCallRace() {
+      if (!javaBackendActive) return runCancelVsCallRace();
+      return postApiForm('/api/supervisor/carrera', {});
+    },
+    async executeDailyReset() {
+      if (!javaBackendActive) return executeDailyReset();
+      return postApiForm('/api/supervisor/reiniciar', {});
+    },
+    async clearAuditLog() {
+      if (!javaBackendActive) { clearAuditLog(); return; }
+      await postApiForm('/api/supervisor/limpiar-bitacora', {});
+    },
+    async validateQr(codigoOrPayload) {
+      const clean = String(codigoOrPayload || '').trim();
+      const params = clean.startsWith('LNV|') ? { payload: clean } : { codigo: clean };
+      if (!javaBackendActive) return validateQrLocal(clean);
+      return postApiForm('/api/qr/validar', params);
+    },
+    async validateQrImage(blobOrFile, isLiveScan = false) {
+      if (!blobOrFile) {
+        return { ok: false, estado: 'INVALIDO_O_ALTERADO', detalle: 'No se seleccionó ninguna imagen.' };
+      }
+      if (javaBackendActive) {
+        const resp = await fetch('/api/qr/validar-imagen' + (isLiveScan ? '?scan=1' : ''), {
+          method: 'POST',
+          headers: { 'Content-Type': blobOrFile.type || 'application/octet-stream' },
+          body: blobOrFile
+        });
+        const data = await resp.json();
+        if (!data.sinQr) {
+          await fetchBackendState();
+        }
+        return data;
+      }
+      if (typeof global.BarcodeDetector === 'function' && typeof global.createImageBitmap === 'function') {
+        try {
+          const detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+          const bmp = await global.createImageBitmap(blobOrFile);
+          const found = await detector.detect(bmp);
+          if (bmp && typeof bmp.close === 'function') bmp.close();
+          if (found && found.length > 0 && found[0].rawValue) {
+            return validateQrLocal(found[0].rawValue);
+          }
+          return isLiveScan
+            ? { ok: true, sinQr: true, estado: 'SIN_QR' }
+            : { ok: true, estado: 'INVALIDO_O_ALTERADO', codigoTurno: null, detalle: 'No se detectó código QR en la imagen.' };
+        } catch (err) {
+          return { ok: false, estado: 'INVALIDO_O_ALTERADO', detalle: 'Error al leer imagen QR en el navegador.' };
+        }
+      }
+      return {
+        ok: false,
+        estado: 'INVALIDO_O_ALTERADO',
+        detalle: 'La lectura de imagen requiere el servidor Java 21 (ZXing) o un navegador compatible con BarcodeDetector.'
+      };
+    }
+  };
+
+  startBackendDetection();
+
   // Exponer API pública limpia en LNVTurnoCore
   global.LNVTurnoCore = {
     CAPACIDAD_MAXIMA,
@@ -1488,6 +1855,12 @@
     closeModal,
     getWindowBadgeHtml,
     getTicketStatusBadgeHtml,
-    getPriorityBadgeHtml
+    getPriorityBadgeHtml,
+    buildQrPayload,
+    buildQrPreviewSvg,
+    validateQrLocal,
+    isJavaBackendActive: () => javaBackendActive,
+    isMysqlConnected: () => javaMysqlConnected,
+    actions
   };
 })(window);

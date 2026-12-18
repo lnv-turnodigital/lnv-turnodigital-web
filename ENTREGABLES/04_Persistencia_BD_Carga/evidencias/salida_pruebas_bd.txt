@@ -1,0 +1,53 @@
+====================================================================
+ HITO 5 · PERSISTENCIA MYSQL + PRUEBAS DE ESTRÉS (20 A 50 HILOS)
+====================================================================
+
+[CARGA BD · 20 HILOS · 40 SOLICITUDES]
+  Enviadas: 40 | Confirmadas (COMMIT): 40 | Rechazadas regla (409/503): 0 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 687.4 ms | BD códigos únicos: 40/40
+
+[CARGA BD · 35 HILOS · 70 SOLICITUDES]
+  Enviadas: 70 | Confirmadas (COMMIT): 70 | Rechazadas regla (409/503): 0 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 427.3 ms | BD códigos únicos: 70/70
+
+[CARGA BD · 50 HILOS · 115 SOLICITUDES]
+  Enviadas: 115 | Confirmadas (COMMIT): 100 | Rechazadas regla (409/503): 15 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 296.3 ms | BD códigos únicos: 100/100
+
+[ROLLBACK CONTROLADO] Falla SQL controlada revertida sin registros parciales: EXITOSO (0 residuos en BD)
+
+[ESTADO FINAL SQL EN MYSQL]
+  Total emitidos en tabla turnos : 100
+  Códigos únicos (DISTINCT)      : 100
+  Último correlativo recuperable : 100
+  Conteo GROUP BY estado         : {EN_COLA=97, FINALIZADO=3}
+====================================================================
+
++----+---------------+------------------------------------------+------------+
+| id | nombre        | area_label                               | estado     |
++----+---------------+------------------------------------------+------------+
+|  1 | Ventanilla 01 | Secretaría y Bienestar · Apoyo General   | DISPONIBLE |
+|  2 | Ventanilla 02 | Tesorería · Apoyo General                | DISPONIBLE |
+|  3 | Ventanilla 03 | Registros · Apoyo General                | DISPONIBLE |
++----+---------------+------------------------------------------+------------+
++----------------+----------------+
+| total_emitidos | codigos_unicos |
++----------------+----------------+
+|            100 |            100 |
++----------------+----------------+
++------------+-------+
+| estado     | total |
++------------+-------+
+| EN_COLA    |    97 |
+| FINALIZADO |     3 |
++------------+-------+
++----------------+
+| total_bitacora |
++----------------+
+|            109 |
++----------------+
++--------------------+-----------------------+-----------------+
+| ultimo_correlativo | ultima_secuencia_cola | emision_pausada |
++--------------------+-----------------------+-----------------+
+|                100 |                   100 |               0 |
++--------------------+-----------------------+-----------------+

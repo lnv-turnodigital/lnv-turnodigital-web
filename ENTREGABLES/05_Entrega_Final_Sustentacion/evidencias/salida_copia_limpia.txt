@@ -1,0 +1,49 @@
+=== VERIFICACIÓN DESDE COPIA LIMPIA (CL-01) ===
+Carpeta limpia: C:\Users\Jhennry\.gemini\antigravity\brain\8794ee43-c918-4b34-a1e8-178b74792970\scratch\copia_limpia_lnv
+
+[1] COMPILACIÓN (.\compilar.ps1): EXITOSA
+Compilando con: C:\Program Files\Microsoft\jdk-21.0.12.101-hotspot\bin\javac.exe
+Compilación exitosa en .\out
+
+[2] EJECUCIÓN -Modo simulacion (desde copia limpia): EXITOSA
+  Emitidos: 20 | Atendidos únicos: 20 | Adelantos anti-inanición (3:1): 3 | Cola final: 0
+  Validación Equipo 03: INVARIANTE VERIFICADA (20/20 únicos, afinidad por área + apoyo polivalente sin inanición).
+  Admitidos (201): 100 | Rechazados cota 100 (503): 10 | Bloqueados DNI (409): 1 | Correlativo: 100 | Tiempo: 861.0 ms
+  Reinicio diario (ReentrantLock): EXITOSO (correlativo restablecido a 000).
+  Carrera CAS sobre REG-001 -> Cancelar=true | V1=false | V2=false (exactamente 1 ganador).
+  RESUMEN [U= 50,000 | Hojas=  32] Mediana Seq=7.2903 ms | Mediana Par=1.7770 ms | Speedup=4.10x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  1. Válido    -> VALIDO (QR auténtico · Estado actual del turno: EN_COLA)
+  2. Duplicado -> DUPLICADO (QR ya validado anteriormente (lectura #2).)
+  3. Cancelado -> CANCELADO_O_NO_AUTORIZADO (Turno cancelado: acceso no autorizado.)
+  4. Adulterado-> INVALIDO_O_ALTERADO (Firma de integridad inválida (QR adulterado).)
+  5. Ilegible  -> INVALIDO_O_ALTERADO (No se detectó ningún código QR legible en la imagen.)
+
+[3] EJECUCIÓN -Modo bd (desde copia limpia): EXITOSA
+  ====================================================================
+  HITO 5 · PERSISTENCIA MYSQL + PRUEBAS DE ESTRÉS (20 A 50 HILOS)
+  ====================================================================
+  [CARGA BD · 20 HILOS · 40 SOLICITUDES]
+  Enviadas: 40 | Confirmadas (COMMIT): 40 | Rechazadas regla (409/503): 0 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 399.8 ms | BD códigos únicos: 40/40
+  [CARGA BD · 35 HILOS · 70 SOLICITUDES]
+  Enviadas: 70 | Confirmadas (COMMIT): 70 | Rechazadas regla (409/503): 0 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 250.7 ms | BD códigos únicos: 70/70
+  [CARGA BD · 50 HILOS · 115 SOLICITUDES]
+  Enviadas: 115 | Confirmadas (COMMIT): 100 | Rechazadas regla (409/503): 15 | Fallidas error: 0
+  Atenciones cerradas con COMMIT en BD: 3 | Tiempo: 279.8 ms | BD códigos únicos: 100/100
+  [ROLLBACK CONTROLADO] Falla SQL controlada revertida sin registros parciales: EXITOSO (0 residuos en BD)
+  [ESTADO FINAL SQL EN MYSQL]
+  Total emitidos en tabla turnos : 100
+  Códigos únicos (DISTINCT)      : 100
+  Último correlativo recuperable : 100
+  Conteo GROUP BY estado         : {EN_COLA=97, FINALIZADO=3}
+  ====================================================================
+
+[4] SMOKE TEST SERVIDOR WEB JAVA 21 (http://localhost:8088):
+  GET /index.html -> HTTP 200
+  GET /pantalla.html -> HTTP 200
+  GET /intranet.html -> HTTP 200
+  GET /api/estado -> backend=JAVA21, mysqlConectado=True, cola=3
+  POST /api/turnos -> HTTP 201, code=SEC-005, qr_file=SEC-005.png (610 bytes)
+  POST /api/qr/validar (#1) -> estado=VALIDO, detalle=QR auténtico · Estado actual del turno: EN_COLA
+  POST /api/qr/validar (#2) -> estado=DUPLICADO, detalle=QR ya validado anteriormente (lectura #2).

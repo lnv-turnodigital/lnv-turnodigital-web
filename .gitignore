@@ -7,5 +7,19 @@ desktop.ini
 .idea/
 node_modules/
 
+# Configuracion local con credenciales privadas
+config.properties
+
+# Salidas compiladas y QRs generados en ejecución
+out/
+qrs/
+
+# Documentos Word locales (se gestionan en Google Drive)
+*.docx
+
 # Respaldo local del prototipo inicial monolítico (no subir a GitHub)
 lnv_turnodigital_iestp_luis_negreiros_vega (2).html
+
+# Archivos comprimidos redundantes (gestionados en Google Drive)
+*.rar
+ENTREGABLES/**/*.zip

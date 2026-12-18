@@ -1,0 +1,110 @@
+--------------------------------------------------------------------
+PRUEBA FORK/JOIN · Consolidación de 50,000 registros de atención
+Entorno: Java 21.0.12.1 | SO: Windows 11 | Núcleos: 12 | Pool: ForkJoinPool(12) | Reps: 5
+  [U=  1,000 | Rep 1] Seq=0.4333 ms | Par=3.0069 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 2] Seq=0.2246 ms | Par=0.3511 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 3] Seq=0.2096 ms | Par=0.2614 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 4] Seq=0.3091 ms | Par=0.2435 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 5] Seq=0.2430 ms | Par=0.2211 ms | Igualdad=EXACTA
+RESUMEN [U=  1,000 | Hojas=  64] Mediana Seq=0.2430 ms | Mediana Par=0.2614 ms | Speedup=0.93x | ResumenAtenciones[totalRegistros=50000, totalSegundosAtencion=10500713, cantidadPreferenciales=10000, cantidadRegulares=40000, maxDuracionSegundos=359]
+  [U= 10,000 | Rep 1] Seq=0.1851 ms | Par=0.3279 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 2] Seq=0.2023 ms | Par=0.2629 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 3] Seq=0.1768 ms | Par=0.2627 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 4] Seq=0.2103 ms | Par=0.2388 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 5] Seq=0.2141 ms | Par=0.2775 ms | Igualdad=EXACTA
+RESUMEN [U= 10,000 | Hojas=   8] Mediana Seq=0.2023 ms | Mediana Par=0.2629 ms | Speedup=0.77x | ResumenAtenciones[totalRegistros=50000, totalSegundosAtencion=10500713, cantidadPreferenciales=10000, cantidadRegulares=40000, maxDuracionSegundos=359]
+  [U= 50,000 | Rep 1] Seq=0.2344 ms | Par=0.4263 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 2] Seq=0.2114 ms | Par=0.3512 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 3] Seq=0.2038 ms | Par=0.3164 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 4] Seq=0.1894 ms | Par=0.4208 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 5] Seq=0.2023 ms | Par=0.3166 ms | Igualdad=EXACTA
+RESUMEN [U= 50,000 | Hojas=   1] Mediana Seq=0.2038 ms | Mediana Par=0.3512 ms | Speedup=0.58x | ResumenAtenciones[totalRegistros=50000, totalSegundosAtencion=10500713, cantidadPreferenciales=10000, cantidadRegulares=40000, maxDuracionSegundos=359]
+  [U=150,000 | Rep 1] Seq=0.2423 ms | Par=0.3776 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 2] Seq=0.1973 ms | Par=0.3802 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 3] Seq=0.1969 ms | Par=0.3352 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 4] Seq=0.2369 ms | Par=0.3154 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 5] Seq=0.2078 ms | Par=0.3499 ms | Igualdad=EXACTA
+RESUMEN [U=150,000 | Hojas=   1] Mediana Seq=0.2078 ms | Mediana Par=0.3499 ms | Speedup=0.59x | ResumenAtenciones[totalRegistros=50000, totalSegundosAtencion=10500713, cantidadPreferenciales=10000, cantidadRegulares=40000, maxDuracionSegundos=359]
+--------------------------------------------------------------------
+PRUEBA FORK/JOIN · Consolidación de 1,500,000 registros de atención
+Entorno: Java 21.0.12.1 | SO: Windows 11 | Núcleos: 12 | Pool: ForkJoinPool(12) | Reps: 5
+  [U=  1,000 | Rep 1] Seq=7.7318 ms | Par=1.9145 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 2] Seq=5.0791 ms | Par=1.3771 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 3] Seq=5.1451 ms | Par=1.4133 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 4] Seq=5.4932 ms | Par=1.5171 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 5] Seq=5.4057 ms | Par=1.4751 ms | Igualdad=EXACTA
+RESUMEN [U=  1,000 | Hojas=2048] Mediana Seq=5.4057 ms | Mediana Par=1.4751 ms | Speedup=3.66x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U= 10,000 | Rep 1] Seq=5.2181 ms | Par=1.4138 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 2] Seq=5.2070 ms | Par=1.6926 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 3] Seq=5.0767 ms | Par=1.5766 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 4] Seq=6.1161 ms | Par=1.3671 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 5] Seq=5.4219 ms | Par=1.2403 ms | Igualdad=EXACTA
+RESUMEN [U= 10,000 | Hojas= 256] Mediana Seq=5.2181 ms | Mediana Par=1.4138 ms | Speedup=3.69x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U= 50,000 | Rep 1] Seq=5.9726 ms | Par=1.3774 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 2] Seq=5.6670 ms | Par=1.2373 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 3] Seq=6.4003 ms | Par=1.4206 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 4] Seq=7.6185 ms | Par=1.3437 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 5] Seq=6.0884 ms | Par=1.3116 ms | Igualdad=EXACTA
+RESUMEN [U= 50,000 | Hojas=  32] Mediana Seq=6.0884 ms | Mediana Par=1.3437 ms | Speedup=4.53x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U=150,000 | Rep 1] Seq=5.1647 ms | Par=1.4413 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 2] Seq=7.0381 ms | Par=1.4440 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 3] Seq=7.5598 ms | Par=1.3328 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 4] Seq=5.1019 ms | Par=1.7834 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 5] Seq=4.9054 ms | Par=1.4914 ms | Igualdad=EXACTA
+RESUMEN [U=150,000 | Hojas=  16] Mediana Seq=5.1647 ms | Mediana Par=1.4440 ms | Speedup=3.58x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+====================================================================
+ LNV TURNO DIGITAL · EQUIPO 03 · NÚCLEO CONCURRENTE JAVA 21
+====================================================================
+
+[1] ESCENARIO EQUIPO 03 · 20 TICKETS CON PRIORIDAD + ANTI-INANICIÓN (3:1)
+Emitidos: 20 | Atendidos únicos: 20 | Adelantos anti-inanición (3:1): 3 | Cola final: 0
+  Ventanilla 01 asignó (7): [V01 <- BIE-003 [PREFERENCIAL], V01 <- BIE-011 [REGULAR], V01 <- SEC-012 [REGULAR], V01 <- BIE-007 [PREFERENCIAL], V01 <- BIE-015 [REGULAR], V01 <- SEC-016 [REGULAR], V01 <- SEC-020 [REGULAR]]
+  Ventanilla 02 asignó (5): [V02 <- TES-001 [PREFERENCIAL], V02 <- TES-005 [PREFERENCIAL], V02 <- TES-009 [PREFERENCIAL], V02 <- SEC-008 [PREFERENCIAL], V02 <- TES-013 [REGULAR]]
+  Ventanilla 03 asignó (8): [V03 <- REG-002 [PREFERENCIAL], V03 <- REG-006 [PREFERENCIAL], V03 <- REG-010 [PREFERENCIAL], V03 <- SEC-004 [PREFERENCIAL], V03 <- REG-014 [REGULAR], V03 <- REG-018 [REGULAR], V03 <- TES-017 [REGULAR], V03 <- BIE-019 [REGULAR]]
+Validación Equipo 03: INVARIANTE VERIFICADA (20/20 únicos, afinidad por área + apoyo polivalente sin inanición).
+Orden verificado en V02 (TES): 1° REG-003 [PREF] -> 2° TES-002 [Afinidad TES] -> 3° SEC-001 [Apoyo SEC].
+
+[2] PRUEBA DE ESTRÉS · 16 PRODUCTORES (110 REQ -> TOPE 100) + VALIDACIÓN DNI (409)
+Admitidos (201): 100 | Rechazados cota 100 (503): 10 | Bloqueados DNI (409): 1 | Correlativo: 100 | Tiempo: 868.0 ms
+Reinicio diario (ReentrantLock): EXITOSO (correlativo restablecido a 000).
+
+[3] CARRERA ATÓMICA CAS · CANCELAR VS. LLAMAR EN 2 VENTANILLAS
+Carrera CAS sobre REG-001 -> Cancelar=false | V1=true | V2=false (exactamente 1 ganador).
+--------------------------------------------------------------------
+PRUEBA FORK/JOIN · Consolidación de 1,500,000 registros de atención
+Entorno: Java 21.0.12.1 | SO: Windows 11 | Núcleos: 12 | Pool: ForkJoinPool(12) | Reps: 5
+  [U=  1,000 | Rep 1] Seq=6.3732 ms | Par=15.7980 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 2] Seq=5.5093 ms | Par=1.7617 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 3] Seq=5.4925 ms | Par=1.5214 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 4] Seq=6.8065 ms | Par=1.3952 ms | Igualdad=EXACTA
+  [U=  1,000 | Rep 5] Seq=6.8448 ms | Par=1.5500 ms | Igualdad=EXACTA
+RESUMEN [U=  1,000 | Hojas=2048] Mediana Seq=6.3732 ms | Mediana Par=1.5500 ms | Speedup=4.11x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U= 10,000 | Rep 1] Seq=6.8865 ms | Par=1.3615 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 2] Seq=4.8789 ms | Par=1.1936 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 3] Seq=4.7320 ms | Par=1.2564 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 4] Seq=5.8683 ms | Par=1.1142 ms | Igualdad=EXACTA
+  [U= 10,000 | Rep 5] Seq=5.8621 ms | Par=1.4433 ms | Igualdad=EXACTA
+RESUMEN [U= 10,000 | Hojas= 256] Mediana Seq=5.8621 ms | Mediana Par=1.2564 ms | Speedup=4.67x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U= 50,000 | Rep 1] Seq=6.0361 ms | Par=1.1293 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 2] Seq=5.0150 ms | Par=1.0468 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 3] Seq=4.4401 ms | Par=1.2605 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 4] Seq=6.3330 ms | Par=1.2009 ms | Igualdad=EXACTA
+  [U= 50,000 | Rep 5] Seq=5.1187 ms | Par=1.3391 ms | Igualdad=EXACTA
+RESUMEN [U= 50,000 | Hojas=  32] Mediana Seq=5.1187 ms | Mediana Par=1.2009 ms | Speedup=4.26x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+  [U=150,000 | Rep 1] Seq=6.2071 ms | Par=1.6926 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 2] Seq=5.2298 ms | Par=1.2772 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 3] Seq=4.9994 ms | Par=1.4653 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 4] Seq=4.9503 ms | Par=1.4052 ms | Igualdad=EXACTA
+  [U=150,000 | Rep 5] Seq=5.1641 ms | Par=1.5230 ms | Igualdad=EXACTA
+RESUMEN [U=150,000 | Hojas=  16] Mediana Seq=5.1641 ms | Mediana Par=1.4653 ms | Speedup=3.52x | ResumenAtenciones[totalRegistros=1500000, totalSegundosAtencion=315321427, cantidadPreferenciales=300000, cantidadRegulares=1200000, maxDuracionSegundos=359]
+
+[4] HITO 4 (ZXING QR JAVA 21) · GENERACIÓN, LECTURA Y VALIDACIÓN CONCURRENTE
+  QR generado: C:\Users\Jhennry\Downloads\PROYECTO  GRUPAL RIOS\qrs\SEC-001.png
+  1. Válido    -> VALIDO (QR auténtico · Estado actual del turno: EN_COLA)
+  2. Duplicado -> DUPLICADO (QR ya validado anteriormente (lectura #2).)
+  3. Cancelado -> CANCELADO_O_NO_AUTORIZADO (Turno cancelado: acceso no autorizado.)
+  4. Adulterado-> INVALIDO_O_ALTERADO (Firma de integridad inválida (QR adulterado).)
+  5. Ilegible  -> INVALIDO_O_ALTERADO (No se detectó ningún código QR legible en la imagen.)
+====================================================================
+ TODAS LAS VALIDACIONES CONCURRENTES FINALIZARON CORRECTAMENTE.
+====================================================================
