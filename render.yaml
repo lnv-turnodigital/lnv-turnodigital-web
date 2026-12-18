@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: lnv-turnodigital
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/estado
+    envVars:
+      - key: DB_ENABLED
+        value: "false"
+      # Opcional: para conectar MySQL en la nube (Aiven / TiDB / Railway), configura estas variables en el panel de Render:
+      # - key: DB_URL
+      #   sync: false
+      # - key: DB_USER
+      #   sync: false
+      # - key: DB_PASS
+      #   sync: false
+      - key: QR_DIR
+        value: /app/qrs

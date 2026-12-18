@@ -23,3 +23,6 @@ lnv_turnodigital_iestp_luis_negreiros_vega (2).html
 # Archivos comprimidos redundantes (gestionados en Google Drive)
 *.rar
 ENTREGABLES/**/*.zip
+
+# Binarios locales de herramientas (ej. cloudflared)
+tools/

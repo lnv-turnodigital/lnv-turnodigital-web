@@ -1,0 +1,17 @@
+.git/
+.gitignore
+.vscode/
+.idea/
+ENTREGABLES/
+out/
+qrs/
+tools/
+config.properties
+*.rar
+*.zip
+*.docx
+*.pdf
+*.pptx
+*.xlsx
+*.log
+lnv_turnodigital_iestp_luis_negreiros_vega (2).html
