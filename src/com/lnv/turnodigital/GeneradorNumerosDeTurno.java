@@ -147,6 +147,18 @@ public class GeneradorNumerosDeTurno {
         return up.length() >= 3 ? up.substring(0, 3) : up;
     }
 
+    public void restaurarEstadoDesdeBD(int ultimoCorrelativo, long ultimaSecuenciaCola, int totalEmitidosBD, boolean pausada) {
+        lockReinicio.lock();
+        try {
+            correlativo.set(Math.max(0, ultimoCorrelativo));
+            secuenciaCola.set(Math.max(0L, ultimaSecuenciaCola));
+            totalEmitidos.set(Math.max(0, totalEmitidosBD));
+            this.emisionPausada = pausada;
+        } finally {
+            lockReinicio.unlock();
+        }
+    }
+
     public AtomicLong getSecuenciaCola() { return secuenciaCola; }
     public int getCorrelativoActual() { return correlativo.get(); }
     public int getTotalEmitidos() { return totalEmitidos.get(); }

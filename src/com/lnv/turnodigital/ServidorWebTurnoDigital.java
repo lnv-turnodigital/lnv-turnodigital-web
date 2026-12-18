@@ -101,23 +101,172 @@ public class ServidorWebTurnoDigital {
         notificador.suscribirPantalla("TV-HallPrincipal");
 
         conectarMySqlOpcional();
-        cargarDatosIniciales();
+        boolean restaurado = mysqlConectado && restaurarEstadoDesdeMySql();
+        if (!restaurado) {
+            cargarDatosIniciales();
+        }
     }
 
     private void conectarMySqlOpcional() {
         if (!config.isHabilitada()) return;
         try {
-            if (!repo.probarConexion()) {
-                repo.inicializarEsquemaDesdeSql();
-            } else {
-                repo.inicializarEsquemaDesdeSql();
-            }
-            repo.limpiarDatosPrueba();
+            repo.inicializarEsquemaDesdeSql();
             mysqlConectado = true;
             registrarBitacora("RepositorioMySQL", "Conexión JDBC activa en MySQL (" + config.getUrl() + ").");
         } catch (Exception ex) {
             mysqlConectado = false;
             registrarBitacora("RepositorioMySQL", "MySQL no disponible en este arranque (modo memoria Java 21): " + ex.getMessage());
+        }
+    }
+
+    private boolean restaurarEstadoDesdeMySql() {
+        try {
+            RepositorioMySQL.EstadoPersistidoBD estado = repo.cargarEstadoDesdeBD();
+            if (estado.turnos().isEmpty() && estado.ultimoCorrelativo() == 0) {
+                return false;
+            }
+
+            generador.restaurarEstadoDesdeBD(
+                    estado.ultimoCorrelativo(),
+                    estado.ultimaSecuenciaCola(),
+                    estado.turnos().size(),
+                    estado.emisionPausada());
+
+            int qrsRegenerados = 0;
+            RepositorioMySQL.TurnoPersistido ultimoLlamadoTurno = null;
+            long maxLlamadoMs = Long.MIN_VALUE;
+
+            for (RepositorioMySQL.TurnoPersistido p : estado.turnos()) {
+                NumeroDeTurno t = new NumeroDeTurno(
+                        p.correlativo(),
+                        p.ordenCola(),
+                        p.codigo(),
+                        p.codigoCompleto(),
+                        p.oficinaNombre(),
+                        p.tramite(),
+                        p.dni(),
+                        p.prioridad(),
+                        p.motivoPrioridad(),
+                        p.creadoEn());
+                gestor.restaurarTurnoDesdeBD(t, p.estado());
+
+                String estPrio = (p.estadoPrioridad() != null && !p.estadoPrioridad().isBlank())
+                        ? p.estadoPrioridad()
+                        : (p.prioridad() == PrioridadTurno.PREFERENCIAL ? "PENDIENTE_VALIDACION" : "NO_APLICA");
+                estadoPrioridadMap.put(p.codigo(), estPrio);
+
+                if (p.notaDerivacion() != null && !p.notaDerivacion().isBlank()) {
+                    notasDerivacion.put(p.codigo(), p.notaDerivacion());
+                }
+                if (p.ventanillaId() != null) {
+                    ventanillaAsignadaMap.put(p.codigo(), p.ventanillaId());
+                }
+                if (p.llamadoEnMs() != null) {
+                    llamadoEnMap.put(p.codigo(), p.llamadoEnMs());
+                }
+                if (p.finalizadoEnMs() != null) {
+                    finalizadoEnMap.put(p.codigo(), p.finalizadoEnMs());
+                }
+
+                String qrPayload = (p.qrPayload() != null && !p.qrPayload().isBlank())
+                        ? p.qrPayload()
+                        : servicioQR.construirPayload(t);
+                qrPayloadMap.put(p.codigo(), qrPayload);
+
+                Path qrPath = Path.of(config.getCarpetaQrs(), p.codigo() + ".png");
+                if (!Files.exists(qrPath)) {
+                    try {
+                        servicioQR.generarQR(t);
+                        qrsRegenerados++;
+                    } catch (Exception ignored) {}
+                }
+
+                if (p.estado() == EstadoTurno.FINALIZADO) {
+                    completedCodes.add(0, p.codigo());
+                    if (p.ventanillaId() != null) {
+                        VentanillaInfo vi = ventanillas.get(p.ventanillaId());
+                        if (vi != null) {
+                            long durMs = (p.llamadoEnMs() != null && p.finalizadoEnMs() != null)
+                                    ? Math.max(0, p.finalizadoEnMs() - p.llamadoEnMs()) : 0;
+                            Map<String, String> h = new HashMap<>();
+                            h.put("code", p.codigo());
+                            h.put("officeName", p.oficinaNombre());
+                            h.put("tramite", p.tramite());
+                            h.put("priority", p.prioridad().name());
+                            h.put("finishedAt", p.finalizadoEnMs() != null ? HIST_FMT.format(Instant.ofEpochMilli(p.finalizadoEnMs())) : "--:--:--");
+                            h.put("duration", String.format("%02d:%02d", (durMs / 1000) / 60, (durMs / 1000) % 60));
+                            h.put("derivedNote", p.notaDerivacion() == null ? "" : p.notaDerivacion());
+                            vi.history.add(0, h);
+                            if (vi.history.size() > 10) vi.history.remove(vi.history.size() - 1);
+                        }
+                    }
+                } else if (p.estado() == EstadoTurno.CANCELADO) {
+                    cancelledCodes.add(p.codigo());
+                } else if (p.estado() == EstadoTurno.LLAMANDO || p.estado() == EstadoTurno.ATENDIENDO) {
+                    long tsRef = p.llamadoEnMs() != null ? p.llamadoEnMs() : p.creadoEn().toEpochMilli();
+                    if (tsRef >= maxLlamadoMs) {
+                        maxLlamadoMs = tsRef;
+                        ultimoLlamadoTurno = p;
+                    }
+                }
+            }
+
+            for (RepositorioMySQL.VentanillaPersistida vp : estado.ventanillas()) {
+                VentanillaInfo vi = ventanillas.get(vp.id());
+                if (vi == null) continue;
+                vi.enabled = vp.habilitada();
+                EstadoVentanilla estV = EstadoVentanilla.DISPONIBLE;
+                try {
+                    estV = EstadoVentanilla.valueOf(vp.estado());
+                } catch (Exception ignored) {}
+                if (!vi.enabled && estV == EstadoVentanilla.DISPONIBLE) {
+                    estV = EstadoVentanilla.DESHABILITADA;
+                }
+                if (vp.turnoActualCodigo() != null && !vp.turnoActualCodigo().isBlank()) {
+                    EstadoTurno estT = gestor.getEstadoTurno(vp.turnoActualCodigo());
+                    if (estT == EstadoTurno.LLAMANDO || estT == EstadoTurno.ATENDIENDO) {
+                        vi.currentTicketCode = vp.turnoActualCodigo();
+                        estV = estT == EstadoTurno.LLAMANDO ? EstadoVentanilla.LLAMANDO : EstadoVentanilla.ATENDIENDO;
+                        vi.serviceStartTime = llamadoEnMap.getOrDefault(vp.turnoActualCodigo(), System.currentTimeMillis());
+                    } else {
+                        vi.currentTicketCode = null;
+                        vi.serviceStartTime = null;
+                        estV = vi.enabled ? EstadoVentanilla.DISPONIBLE : EstadoVentanilla.DESHABILITADA;
+                    }
+                }
+                estadosVentanillas.put(vp.id(), estV);
+            }
+
+            if (ultimoLlamadoTurno != null && ultimoLlamadoTurno.ventanillaId() != null) {
+                NumeroDeTurno tLc = gestor.getTurno(ultimoLlamadoTurno.codigo());
+                VentanillaInfo vLc = ventanillas.get(ultimoLlamadoTurno.ventanillaId());
+                if (tLc != null && vLc != null) {
+                    actualizarLastCalled(tLc, vLc, false);
+                    if (ultimoLlamadoTurno.llamadoEnMs() != null) {
+                        lastCalled.put("calledAt", ultimoLlamadoTurno.llamadoEnMs());
+                    }
+                }
+            }
+
+            if (!estado.bitacora().isEmpty()) {
+                auditLog.clear();
+                for (RepositorioMySQL.BitacoraPersistida b : estado.bitacora()) {
+                    auditLog.add(Map.of(
+                            "time", b.hora(),
+                            "component", b.componente(),
+                            "detail", b.detalle()
+                    ));
+                }
+            }
+
+            chimeSeq.set(0);
+            registrarBitacora("RepositorioMySQL",
+                    "Recuperados " + estado.turnos().size() + " turno(s) desde MySQL (correlativo="
+                            + estado.ultimoCorrelativo() + ", QRs regenerados=" + qrsRegenerados + ").");
+            return true;
+        } catch (Exception ex) {
+            registrarBitacora("RepositorioMySQL", "No se pudo restaurar estado desde MySQL: " + ex.getMessage());
+            return false;
         }
     }
 
@@ -559,6 +708,9 @@ public class ServidorWebTurnoDigital {
         EstadoVentanilla next = estadosVentanillas.get(idV) == EstadoVentanilla.PAUSA
                 ? EstadoVentanilla.DISPONIBLE : EstadoVentanilla.PAUSA;
         estadosVentanillas.put(idV, next);
+        if (mysqlConectado) {
+            try { repo.actualizarEstadoVentanilla(idV, info.enabled, next.name(), info.currentTicketCode); } catch (Exception ignored) {}
+        }
         registrarBitacora("VentanillaWorker", info.name + " cambió estado a " + next);
         version.incrementAndGet();
         sendJson(ex, 200, "{\"ok\":true,\"status\":\"" + next + "\"}");
@@ -573,7 +725,11 @@ public class ServidorWebTurnoDigital {
             return;
         }
         info.enabled = !info.enabled;
-        estadosVentanillas.put(idV, info.enabled ? EstadoVentanilla.DISPONIBLE : EstadoVentanilla.DESHABILITADA);
+        EstadoVentanilla next = info.enabled ? EstadoVentanilla.DISPONIBLE : EstadoVentanilla.DESHABILITADA;
+        estadosVentanillas.put(idV, next);
+        if (mysqlConectado) {
+            try { repo.actualizarEstadoVentanilla(idV, info.enabled, next.name(), null); } catch (Exception ignored) {}
+        }
         registrarBitacora("Supervisor", info.name + (info.enabled ? " HABILITADA" : " DESHABILITADA"));
         version.incrementAndGet();
         sendJson(ex, 200, "{\"ok\":true,\"enabled\":" + info.enabled + "}");
@@ -582,6 +738,9 @@ public class ServidorWebTurnoDigital {
     private void handleToggleEmision(HttpExchange ex) throws IOException {
         boolean pausada = !generador.isEmisionPausada();
         generador.setEmisionPausada(pausada);
+        if (mysqlConectado) {
+            try { repo.actualizarEmisionPausada(pausada); } catch (Exception ignored) {}
+        }
         registrarBitacora("Supervisor", pausada ? "Emisión global PAUSADA (HTTP 503)." : "Emisión global REANUDADA.");
         version.incrementAndGet();
         sendJson(ex, 200, "{\"ok\":true,\"emisionPausada\":" + pausada + "}");
@@ -646,6 +805,11 @@ public class ServidorWebTurnoDigital {
         if (cancelWins) {
             finalizadoEnMap.put(targetCode, System.currentTimeMillis());
             cancelledCodes.add(targetCode);
+            if (mysqlConectado) {
+                try {
+                    repo.actualizarEstadoTurnoTransaccional(targetCode, EstadoTurno.CANCELADO, null, null, null, "Cancelado en carrera CAS");
+                } catch (Exception ignored) {}
+            }
             registrarBitacora("VentanillaWorker", "Carrera CAS sobre " + targetCode + ": ganó CANCELAR; ventanillas omitieron.");
             version.incrementAndGet();
             sendJson(ex, 200, "{\"ok\":true,\"winner\":\"cancel\",\"targetCode\":\"" + esc(targetCode) + "\",\"winALabel\":\"Ventanilla 02\",\"winBLabel\":\"Ventanilla 03\"}");

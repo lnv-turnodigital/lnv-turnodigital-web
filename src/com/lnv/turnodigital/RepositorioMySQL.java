@@ -10,7 +10,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -27,6 +32,47 @@ public class RepositorioMySQL {
             Map<String, Integer> porEstado,
             int ultimoCorrelativoSesion) {}
 
+    public record TurnoPersistido(
+            int correlativo,
+            long ordenCola,
+            String codigo,
+            String codigoCompleto,
+            String oficinaNombre,
+            String tramite,
+            String dni,
+            PrioridadTurno prioridad,
+            String motivoPrioridad,
+            String estadoPrioridad,
+            EstadoTurno estado,
+            Integer ventanillaId,
+            String notaDerivacion,
+            String qrPayload,
+            Instant creadoEn,
+            Long llamadoEnMs,
+            Long finalizadoEnMs) {}
+
+    public record VentanillaPersistida(
+            int id,
+            boolean habilitada,
+            String estado,
+            String turnoActualCodigo) {}
+
+    public record BitacoraPersistida(
+            String hora,
+            String componente,
+            String detalle) {}
+
+    public record EstadoPersistidoBD(
+            int ultimoCorrelativo,
+            long ultimaSecuenciaCola,
+            boolean emisionPausada,
+            List<TurnoPersistido> turnos,
+            List<VentanillaPersistida> ventanillas,
+            List<BitacoraPersistida> bitacora) {}
+
+    private static final DateTimeFormatter BITACORA_FMT =
+            DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
+
     public RepositorioMySQL(ConfiguracionBD config) {
         this.config = config;
     }
@@ -38,26 +84,46 @@ public class RepositorioMySQL {
     public boolean probarConexion() {
         if (!config.isHabilitada()) return false;
         try (Connection conn = abrirConexion()) {
-            return conn.isValid(2);
+            return conn.isValid(5);
         } catch (SQLException ex) {
             return false;
         }
     }
 
     /**
-     * Crea la base de datos y las tablas desde sql/schema_lnv_turnodigital.sql si aún no existen.
+     * Crea la base de datos y/o las tablas desde sql/schema_lnv_turnodigital.sql si aún no existen.
+     * Compatible tanto con MySQL local (/lnv_turnodigital) como con MySQL en la nube (p. ej. Aiven /defaultdb).
      */
     public void inicializarEsquemaDesdeSql() throws Exception {
-        String baseUrl = config.getUrl().replaceFirst("/lnv_turnodigital", "/");
-        try (Connection rootConn = DriverManager.getConnection(baseUrl, config.getUsuario(), config.getClave());
-             Statement st = rootConn.createStatement()) {
-            String sql = Files.readString(Path.of("sql", "schema_lnv_turnodigital.sql"));
-            for (String bloque : sql.split(";")) {
-                String limpio = bloque.replaceAll("(?m)^--.*$", "").trim();
-                if (!limpio.isEmpty()) {
-                    st.execute(limpio);
-                }
+        String sql = Files.readString(Path.of("sql", "schema_lnv_turnodigital.sql"));
+        boolean usaBaseDedicada = config.getUrl().contains("/lnv_turnodigital");
+
+        if (usaBaseDedicada) {
+            String baseUrl = config.getUrl().replaceFirst("/lnv_turnodigital", "/");
+            try (Connection rootConn = DriverManager.getConnection(baseUrl, config.getUsuario(), config.getClave());
+                 Statement st = rootConn.createStatement()) {
+                ejecutarBloquesSql(st, sql, false);
+                return;
+            } catch (SQLException ignored) {
+                // Si el usuario de nube no tiene permisos para CREATE DATABASE, intentar sobre la BD indicada en la URL
             }
+        }
+
+        try (Connection conn = abrirConexion();
+             Statement st = conn.createStatement()) {
+            ejecutarBloquesSql(st, sql, true);
+        }
+    }
+
+    private static void ejecutarBloquesSql(Statement st, String sql, boolean omitirCreateDatabaseYUse) throws SQLException {
+        for (String bloque : sql.split(";")) {
+            String limpio = bloque.replaceAll("(?m)^--.*$", "").trim();
+            if (limpio.isEmpty()) continue;
+            String upper = limpio.toUpperCase();
+            if (omitirCreateDatabaseYUse && (upper.startsWith("CREATE DATABASE") || upper.startsWith("USE "))) {
+                continue;
+            }
+            st.execute(limpio);
         }
     }
 
@@ -284,6 +350,119 @@ public class RepositorioMySQL {
                 return rs.next() ? rs.getInt(1) : 0;
             }
         }
+    }
+
+    public void actualizarEmisionPausada(boolean pausada) throws SQLException {
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement("UPDATE sesion_control SET emision_pausada = ? WHERE id = 1")) {
+            ps.setInt(1, pausada ? 1 : 0);
+            ps.executeUpdate();
+        }
+    }
+
+    public void actualizarEstadoVentanilla(int id, boolean habilitada, String estado, String turnoActualCodigo) throws SQLException {
+        try (Connection conn = abrirConexion();
+             PreparedStatement ps = conn.prepareStatement(
+                     "UPDATE ventanillas SET habilitada = ?, estado = ?, turno_actual_codigo = ? WHERE id = ?")) {
+            ps.setInt(1, habilitada ? 1 : 0);
+            ps.setString(2, estado);
+            if (turnoActualCodigo == null) ps.setNull(3, Types.VARCHAR);
+            else ps.setString(3, turnoActualCodigo);
+            ps.setInt(4, id);
+            ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Recupera desde MySQL el estado completo de la jornada (correlativo, turnos, ventanillas y bitácora)
+     * para sobrevivir a reinicios o suspensiones del servidor sin perder información.
+     */
+    public EstadoPersistidoBD cargarEstadoDesdeBD() throws SQLException {
+        int ultimoCorrelativo = 0;
+        long ultimaSecuenciaCola = 0;
+        boolean emisionPausada = false;
+        List<TurnoPersistido> turnos = new ArrayList<>();
+        List<VentanillaPersistida> ventanillas = new ArrayList<>();
+        List<BitacoraPersistida> bitacora = new ArrayList<>();
+
+        try (Connection conn = abrirConexion();
+             Statement st = conn.createStatement()) {
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT ultimo_correlativo, ultima_secuencia_cola, emision_pausada FROM sesion_control WHERE id = 1")) {
+                if (rs.next()) {
+                    ultimoCorrelativo = rs.getInt("ultimo_correlativo");
+                    ultimaSecuenciaCola = rs.getLong("ultima_secuencia_cola");
+                    emisionPausada = rs.getInt("emision_pausada") != 0;
+                }
+            }
+
+            String sqlTurnos = """
+                    SELECT t.correlativo, t.orden_cola, t.codigo, t.codigo_completo,
+                           COALESCE(o.nombre, t.oficina_id) AS oficina_nombre,
+                           t.tramite, t.dni, t.prioridad, t.motivo_prioridad, t.estado_prioridad,
+                           t.estado, t.ventanilla_id, t.nota_derivacion, t.qr_payload,
+                           t.creado_en, t.llamado_en, t.finalizado_en
+                    FROM turnos t
+                    LEFT JOIN oficinas o ON t.oficina_id = o.id
+                    ORDER BY t.correlativo ASC
+                    """;
+            try (ResultSet rs = st.executeQuery(sqlTurnos)) {
+                while (rs.next()) {
+                    Timestamp tsCreado = rs.getTimestamp("creado_en");
+                    Timestamp tsLlamado = rs.getTimestamp("llamado_en");
+                    Timestamp tsFin = rs.getTimestamp("finalizado_en");
+                    int ventRaw = rs.getInt("ventanilla_id");
+                    Integer ventId = rs.wasNull() ? null : ventRaw;
+
+                    turnos.add(new TurnoPersistido(
+                            rs.getInt("correlativo"),
+                            rs.getLong("orden_cola"),
+                            rs.getString("codigo"),
+                            rs.getString("codigo_completo"),
+                            rs.getString("oficina_nombre"),
+                            rs.getString("tramite"),
+                            rs.getString("dni"),
+                            PrioridadTurno.valueOf(rs.getString("prioridad")),
+                            rs.getString("motivo_prioridad"),
+                            rs.getString("estado_prioridad"),
+                            EstadoTurno.valueOf(rs.getString("estado")),
+                            ventId,
+                            rs.getString("nota_derivacion"),
+                            rs.getString("qr_payload"),
+                            tsCreado != null ? tsCreado.toInstant() : Instant.now(),
+                            tsLlamado != null ? tsLlamado.getTime() : null,
+                            tsFin != null ? tsFin.getTime() : null
+                    ));
+                }
+            }
+
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT id, habilitada, estado, turno_actual_codigo FROM ventanillas ORDER BY id ASC")) {
+                while (rs.next()) {
+                    ventanillas.add(new VentanillaPersistida(
+                            rs.getInt("id"),
+                            rs.getInt("habilitada") != 0,
+                            rs.getString("estado"),
+                            rs.getString("turno_actual_codigo")
+                    ));
+                }
+            }
+
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT componente, detalle, creado_en FROM bitacora_eventos ORDER BY id DESC LIMIT 60")) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp("creado_en");
+                    String hora = ts != null ? BITACORA_FMT.format(ts.toInstant()) : "";
+                    bitacora.add(new BitacoraPersistida(
+                            hora,
+                            rs.getString("componente"),
+                            rs.getString("detalle")
+                    ));
+                }
+            }
+        }
+
+        return new EstadoPersistidoBD(ultimoCorrelativo, ultimaSecuenciaCola, emisionPausada, turnos, ventanillas, bitacora);
     }
 
     public ResumenEstadoBD consultarResumenEstadoBD() throws SQLException {

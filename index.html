@@ -778,7 +778,7 @@
     function focusExistingStudentTicket(code) {
       const prefs = Core.getStudentPrefs();
       prefs.activeStudentCode = code;
-      prefs.recentCodes = [code, ...prefs.recentCodes.filter(c => c !== code)].slice(0, 6);
+      prefs.recentCodes = [code, ...prefs.recentCodes.filter(c => c !== code)].slice(0, 12);
       Core.saveStudentPrefs(prefs);
       renderStudentTicket();
       renderStudentRecentList();
@@ -857,7 +857,7 @@
         if (res.status === 409 && res.existingTicket) {
           const prefs = Core.getStudentPrefs();
           prefs.activeStudentCode = res.existingTicket.code;
-          prefs.recentCodes = [res.existingTicket.code, ...prefs.recentCodes.filter(c => c !== res.existingTicket.code)].slice(0, 6);
+          prefs.recentCodes = [res.existingTicket.code, ...prefs.recentCodes.filter(c => c !== res.existingTicket.code)].slice(0, 12);
           Core.saveStudentPrefs(prefs);
           Core.showToast('Ya tienes un turno activo', res.reason, 'warning');
           renderEstudianteView();
@@ -871,7 +871,7 @@
 
       const prefs = Core.getStudentPrefs();
       prefs.activeStudentCode = res.ticket.code;
-      prefs.recentCodes = [res.ticket.code, ...prefs.recentCodes.filter(c => c !== res.ticket.code)].slice(0, 6);
+      prefs.recentCodes = [res.ticket.code, ...prefs.recentCodes.filter(c => c !== res.ticket.code)].slice(0, 12);
       Core.saveStudentPrefs(prefs);
 
       dniInput.value = '';
@@ -897,27 +897,42 @@
       }
 
       const st = Core.getState();
-      let found = st.ticketsByCode[q] || Core.findActiveTicketByDni(q);
-      if (!found) {
-        const allList = Object.values(st.ticketsByCode);
-        found = allList.find(t => {
-          const num = String(t.correlativo).padStart(3, '0');
-          return t.fullCode === q || t.code === q || num === q || t.fullCode.endsWith(q) || String(t.dni || '').toUpperCase() === q;
-        }) || null;
+      const allList = Object.values(st.ticketsByCode);
+      const isActivo = (t) => t.status === 'EN_COLA' || t.status === 'LLAMANDO' || t.status === 'ATENDIENDO';
+      const byDni = allList.filter(t => String(t.dni || '').toUpperCase() === q);
+
+      let matches = [];
+      if (byDni.length > 0) {
+        matches = byDni.sort((a, b) => {
+          const actDiff = (isActivo(b) ? 1 : 0) - (isActivo(a) ? 1 : 0);
+          return actDiff !== 0 ? actDiff : (b.correlativo || 0) - (a.correlativo || 0);
+        });
+      } else {
+        let found = st.ticketsByCode[q] || Core.findActiveTicketByDni(q);
+        if (!found) {
+          found = allList.find(t => {
+            const num = String(t.correlativo).padStart(3, '0');
+            return t.fullCode === q || t.code === q || num === q || t.fullCode.endsWith(q) || String(t.dni || '').toUpperCase() === q;
+          }) || null;
+        }
+        if (found) matches = [found];
       }
 
-      if (!found) {
+      if (matches.length === 0) {
         fb.textContent = `No encontramos ningún turno con el código o DNI "${q}". Verifica que esté bien escrito.`;
         fb.className = 'text-xs text-lnv-red font-medium mt-2';
         return;
       }
 
       const prefs = Core.getStudentPrefs();
-      prefs.activeStudentCode = found.code;
-      prefs.recentCodes = [found.code, ...prefs.recentCodes.filter(c => c !== found.code)].slice(0, 6);
+      const matchedCodes = matches.map(t => t.code);
+      prefs.activeStudentCode = matchedCodes[0];
+      prefs.recentCodes = [...matchedCodes, ...prefs.recentCodes.filter(c => !matchedCodes.includes(c))].slice(0, 12);
       Core.saveStudentPrefs(prefs);
 
-      fb.textContent = `Mostrando el estado actualizado del turno ${found.code}.`;
+      fb.textContent = matches.length > 1
+        ? `Se encontraron ${matches.length} turnos para el DNI ${q}. Mostrando ${matchedCodes[0]} (los demás están en "Mis turnos recientes").`
+        : `Mostrando el estado actualizado del turno ${matchedCodes[0]}.`;
       fb.className = 'text-xs text-lnv-greenDark font-medium mt-2';
       renderStudentTicket();
       renderStudentRecentList();

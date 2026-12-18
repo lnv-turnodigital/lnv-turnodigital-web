@@ -331,6 +331,39 @@ public class GestorColas {
         return totalEmitidos == suma;
     }
 
+    public void restaurarTurnoDesdeBD(NumeroDeTurno turno, EstadoTurno estado) {
+        lockCola.lock();
+        try {
+            registroTurnos.put(turno.getCodigo(), turno);
+            estadosTurnos.put(turno.getCodigo(), estado);
+            switch (estado) {
+                case EN_COLA -> {
+                    if (turno.getPrioridad() == PrioridadTurno.PREFERENCIAL) {
+                        colaPreferencial.offer(turno);
+                    } else {
+                        colaRegular.offer(turno);
+                    }
+                    if (!turno.getDni().isEmpty()) {
+                        dniActivos.put(turno.getDni(), turno.getCodigo());
+                    }
+                }
+                case LLAMANDO, ATENDIENDO -> {
+                    totalEnAtencion.incrementAndGet();
+                    if (!turno.getDni().isEmpty()) {
+                        dniActivos.put(turno.getDni(), turno.getCodigo());
+                    }
+                }
+                case FINALIZADO -> {
+                    codigosAtendidosUnicos.add(turno.getCodigo());
+                    totalAtendidos.incrementAndGet();
+                }
+                case CANCELADO -> totalCancelados.incrementAndGet();
+            }
+        } finally {
+            lockCola.unlock();
+        }
+    }
+
     public void limpiarParaReinicioDiario() {
         lockCola.lock();
         try {
