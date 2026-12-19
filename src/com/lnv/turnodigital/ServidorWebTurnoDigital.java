@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -85,6 +86,7 @@ public class ServidorWebTurnoDigital {
 
     private final AtomicLong version = new AtomicLong(1);
     private final AtomicInteger chimeSeq = new AtomicInteger(0);
+    private final AtomicInteger totalRechazados429 = new AtomicInteger(0);
     private volatile Map<String, Object> lastCalled = null;
 
     public ServidorWebTurnoDigital(ConfiguracionBD config) {
@@ -487,12 +489,39 @@ public class ServidorWebTurnoDigital {
     // =========================================================================
     // HANDLERS HTTP
     // =========================================================================
+    private String obtenerOCrearDeviceId(HttpExchange ex) {
+        List<String> cookieHeaders = ex.getRequestHeaders().get("Cookie");
+        if (cookieHeaders != null) {
+            for (String header : cookieHeaders) {
+                if (header == null) continue;
+                for (String parte : header.split(";")) {
+                    String limpio = parte.trim();
+                    if (limpio.startsWith("LNV_DEVICE_ID=")) {
+                        String valor = limpio.substring("LNV_DEVICE_ID=".length()).trim();
+                        if (valor.matches("[A-Za-z0-9-]{8,64}")) {
+                            return valor;
+                        }
+                    }
+                }
+            }
+        }
+        String nuevoId = UUID.randomUUID().toString();
+        String proto = ex.getRequestHeaders().getFirst("X-Forwarded-Proto");
+        boolean esHttps = proto != null && proto.toLowerCase().contains("https");
+        String setCookie = "LNV_DEVICE_ID=" + nuevoId + "; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax"
+                + (esHttps ? "; Secure" : "");
+        ex.getResponseHeaders().add("Set-Cookie", setCookie);
+        return nuevoId;
+    }
+
     private void handleEstado(HttpExchange ex) throws IOException {
         if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
             sendJson(ex, 405, "{\"ok\":false}");
             return;
         }
-        sendJson(ex, 200, construirEstadoJson());
+        String deviceId = obtenerOCrearDeviceId(ex);
+        String devActiveCode = gestor.getCodigoActivoPorDispositivo(deviceId);
+        sendJson(ex, 200, construirEstadoJson(devActiveCode));
     }
 
     private void handleTurnos(HttpExchange ex) throws IOException {
@@ -500,29 +529,56 @@ public class ServidorWebTurnoDigital {
             sendJson(ex, 405, "{\"ok\":false}");
             return;
         }
-        Map<String, String> p = parseBody(readBody(ex));
-        String oficina = p.getOrDefault("officeId", p.getOrDefault("oficina", "Secretaría Académica"));
-        String nombreOficina = mapearNombreOficina(oficina);
-        String tramite = p.getOrDefault("tramite", "Constancia de estudios");
-        String dni = p.getOrDefault("dni", "");
-        PrioridadTurno prio = "PREFERENCIAL".equalsIgnoreCase(p.getOrDefault("priority", p.get("prioridad")))
-                ? PrioridadTurno.PREFERENCIAL : PrioridadTurno.REGULAR;
-        String motivo = p.getOrDefault("priorityReason", p.getOrDefault("motivo", ""));
-        String source = p.getOrDefault("source", "PortalEstudiante");
-
-        var res = emitirInterno(nombreOficina, tramite, dni, prio, motivo, source);
-        if (!res.ok()) {
-            String exJson = res.codigoExistente() != null ? "\"" + esc(res.codigoExistente()) + "\"" : "null";
-            sendJson(ex, res.statusHttp(), String.format(
-                    "{\"ok\":false,\"status\":%d,\"reason\":\"%s\",\"existingCode\":%s}",
-                    res.statusHttp(), esc(res.mensaje()), exJson));
+        String deviceId = obtenerOCrearDeviceId(ex);
+        String turnoDispositivo = gestor.reservarDispositivoActivo(deviceId);
+        if (turnoDispositivo != null) {
+            totalRechazados429.incrementAndGet();
+            if ("RESERVADO".equals(turnoDispositivo)) {
+                registrarBitacora("GestorColas", "HTTP 429 Too Many Requests: solicitud concurrente simultánea bloqueada para el mismo dispositivo.");
+                version.incrementAndGet();
+                sendJson(ex, 429, "{\"ok\":false,\"status\":429,\"reason\":\"Ya hay una solicitud en proceso desde este dispositivo. Intenta en un momento.\",\"existingCode\":null}");
+            } else {
+                registrarBitacora("GestorColas", "HTTP 429 Too Many Requests: dispositivo bloqueado atómicamente (turno activo " + turnoDispositivo + ").");
+                version.incrementAndGet();
+                sendJson(ex, 429, String.format(
+                        "{\"ok\":false,\"status\":429,\"reason\":\"Este dispositivo ya tiene el turno activo %s. Espera a que finalice o cancélalo antes de pedir otro (incluso con otro DNI).\",\"existingCode\":\"%s\"}",
+                        esc(turnoDispositivo), esc(turnoDispositivo)));
+            }
             return;
         }
-        NumeroDeTurno t = res.turno();
-        int pos = gestor.getSnapshotColaOrdenada().indexOf(t) + 1;
-        sendJson(ex, 201, String.format(
-                "{\"ok\":true,\"status\":201,\"position\":%d,\"ticket\":%s}",
-                Math.max(1, pos), serializarTicket(t)));
+
+        boolean confirmado = false;
+        try {
+            Map<String, String> p = parseBody(readBody(ex));
+            String oficina = p.getOrDefault("officeId", p.getOrDefault("oficina", "Secretaría Académica"));
+            String nombreOficina = mapearNombreOficina(oficina);
+            String tramite = p.getOrDefault("tramite", "Constancia de estudios");
+            String dni = p.getOrDefault("dni", "");
+            PrioridadTurno prio = "PREFERENCIAL".equalsIgnoreCase(p.getOrDefault("priority", p.get("prioridad")))
+                    ? PrioridadTurno.PREFERENCIAL : PrioridadTurno.REGULAR;
+            String motivo = p.getOrDefault("priorityReason", p.getOrDefault("motivo", ""));
+            String source = p.getOrDefault("source", "PortalEstudiante");
+
+            var res = emitirInterno(nombreOficina, tramite, dni, prio, motivo, source);
+            if (!res.ok()) {
+                String exJson = res.codigoExistente() != null ? "\"" + esc(res.codigoExistente()) + "\"" : "null";
+                sendJson(ex, res.statusHttp(), String.format(
+                        "{\"ok\":false,\"status\":%d,\"reason\":\"%s\",\"existingCode\":%s}",
+                        res.statusHttp(), esc(res.mensaje()), exJson));
+                return;
+            }
+            NumeroDeTurno t = res.turno();
+            gestor.confirmarDispositivoActivo(deviceId, t.getCodigo());
+            confirmado = true;
+            int pos = gestor.getSnapshotColaOrdenada().indexOf(t) + 1;
+            sendJson(ex, 201, String.format(
+                    "{\"ok\":true,\"status\":201,\"position\":%d,\"ticket\":%s}",
+                    Math.max(1, pos), serializarTicket(t)));
+        } finally {
+            if (!confirmado) {
+                gestor.liberarDispositivoPorReserva(deviceId, "RESERVADO");
+            }
+        }
     }
 
     private void handleCancelarCola(HttpExchange ex) throws IOException {
@@ -836,6 +892,7 @@ public class ServidorWebTurnoDigital {
         llamadoEnMap.clear();
         finalizadoEnMap.clear();
         qrPayloadMap.clear();
+        totalRechazados429.set(0);
         lastCalled = null;
         ventanillas.values().forEach(v -> v.history.clear());
         if (mysqlConectado) {
@@ -920,7 +977,7 @@ public class ServidorWebTurnoDigital {
     // =========================================================================
     // SERIALIZACIÓN JSON DEL ESTADO COMPLETO Y ARCHIVOS ESTÁTICOS
     // =========================================================================
-    private String construirEstadoJson() {
+    private String construirEstadoJson(String deviceActiveCode) {
         List<NumeroDeTurno> cola = gestor.getSnapshotColaOrdenada();
         String queueCodesJson = cola.stream().map(t -> "\"" + esc(t.getCodigo()) + "\"").collect(Collectors.joining(","));
 
@@ -1001,7 +1058,7 @@ public class ServidorWebTurnoDigital {
 
         return String.format(
                 "{\"backend\":\"JAVA21\",\"mysqlConectado\":%s,\"version\":%d,\"chimeSeq\":%d,\"emisionPausada\":%s,\"autoWorkersActive\":false,"
-                        + "\"atomicCorrelativo\":%d,\"queueSeqCounter\":%d,\"totalEmitidosSesion\":%d,\"totalRechazados503\":%d,\"totalRechazados409\":%d,"
+                        + "\"atomicCorrelativo\":%d,\"queueSeqCounter\":%d,\"totalEmitidosSesion\":%d,\"totalRechazados503\":%d,\"totalRechazados409\":%d,\"totalRechazados429\":%d,\"deviceActiveCode\":%s,"
                         + "\"adelantosAntiInanicion\":%d,\"issuedFullCodes\":[],\"queueCodes\":[%s],\"ticketsByCode\":%s,"
                         + "\"completedCodes\":[%s],\"cancelledCodes\":[%s],\"windows\":%s,\"lastCalled\":%s,\"auditLog\":[%s]}",
                 mysqlConectado,
@@ -1013,6 +1070,8 @@ public class ServidorWebTurnoDigital {
                 generador.getTotalEmitidos(),
                 generador.getTotalRechazados503(),
                 generador.getTotalRechazados409(),
+                totalRechazados429.get(),
+                deviceActiveCode == null ? "null" : "\"" + esc(deviceActiveCode) + "\"",
                 gestor.getAdelantosAntiInanicion(),
                 queueCodesJson,
                 ticketsMapJson,
@@ -1096,6 +1155,9 @@ public class ServidorWebTurnoDigital {
     private void handleStatic(HttpExchange ex) throws IOException {
         String reqPath = ex.getRequestURI().getPath();
         if ("/".equals(reqPath)) reqPath = "/index.html";
+        if ("/index.html".equals(reqPath)) {
+            obtenerOCrearDeviceId(ex);
+        }
 
         Path raiz = Path.of("").toAbsolutePath().normalize();
         Path destino = raiz.resolve(reqPath.substring(1)).normalize();

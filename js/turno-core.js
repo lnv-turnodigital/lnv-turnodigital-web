@@ -309,6 +309,8 @@
     }
     parsed.queueSeqCounter = parsed.queueSeqCounter || parsed.atomicCorrelativo || 0;
     parsed.totalRechazados409 = parsed.totalRechazados409 || 0;
+    parsed.totalRechazados429 = parsed.totalRechazados429 || 0;
+    parsed.deviceActiveCode = parsed.deviceActiveCode || null;
     parsed.preferencialesSeguidos = parsed.preferencialesSeguidos || 0;
     parsed.adelantosAntiInanicion = parsed.adelantosAntiInanicion || 0;
     parsed.qrValidatedCodes = parsed.qrValidatedCodes || {};
@@ -1609,7 +1611,7 @@
     if (!location.protocol.startsWith('http') || location.hostname.endsWith('github.io')) return false;
 
     try {
-      const resp = await fetch('/api/estado', { cache: 'no-store' });
+      const resp = await fetch('/api/estado', { cache: 'no-store', credentials: 'same-origin' });
       if (!resp.ok) return false;
       const data = await resp.json();
       if (!data || data.backend !== 'JAVA21') return false;
@@ -1663,6 +1665,7 @@
     });
     const resp = await fetch(endpoint, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: body.toString()
     });

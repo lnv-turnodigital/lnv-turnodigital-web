@@ -36,6 +36,8 @@ public class GestorColas {
     private final ConcurrentHashMap<String, EstadoTurno> estadosTurnos = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, NumeroDeTurno> registroTurnos = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, String> dniActivos = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> dispositivosActivos = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> codigoADispositivo = new ConcurrentHashMap<>();
     private final Set<String> codigosAtendidosUnicos = ConcurrentHashMap.newKeySet();
 
     private final AtomicInteger totalEnAtencion = new AtomicInteger(0);
@@ -59,6 +61,48 @@ public class GestorColas {
         if (dniNormalizado != null && !dniNormalizado.isEmpty()) {
             dniActivos.remove(dniNormalizado, esperado);
         }
+    }
+
+    /**
+     * Reserva atómicamente un dispositivo (Cookie HttpOnly) para impedir que un mismo navegador
+     * genere múltiples turnos activos cambiando el DNI.
+     */
+    public String reservarDispositivoActivo(String deviceId) {
+        if (deviceId == null || deviceId.isBlank()) {
+            return null;
+        }
+        return dispositivosActivos.putIfAbsent(deviceId, "RESERVADO");
+    }
+
+    public void confirmarDispositivoActivo(String deviceId, String codigo) {
+        if (deviceId != null && !deviceId.isBlank() && codigo != null && !codigo.isBlank()) {
+            dispositivosActivos.put(deviceId, codigo);
+            codigoADispositivo.put(codigo, deviceId);
+        }
+    }
+
+    public void liberarDispositivoPorReserva(String deviceId, String esperado) {
+        if (deviceId != null && !deviceId.isBlank()) {
+            dispositivosActivos.remove(deviceId, esperado);
+        }
+    }
+
+    public void liberarDispositivoPorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            return;
+        }
+        String dev = codigoADispositivo.remove(codigo);
+        if (dev != null) {
+            dispositivosActivos.remove(dev, codigo);
+        }
+    }
+
+    public String getCodigoActivoPorDispositivo(String deviceId) {
+        if (deviceId == null || deviceId.isBlank()) {
+            return null;
+        }
+        String val = dispositivosActivos.get(deviceId);
+        return (val == null || "RESERVADO".equals(val)) ? null : val;
     }
 
     /**
@@ -211,6 +255,7 @@ public class GestorColas {
         if (turno != null && !turno.getDni().isEmpty()) {
             dniActivos.remove(turno.getDni(), codigo);
         }
+        liberarDispositivoPorCodigo(codigo);
         return true;
     }
 
@@ -231,6 +276,7 @@ public class GestorColas {
             if (turno != null && !turno.getDni().isEmpty()) {
                 dniActivos.remove(turno.getDni(), codigo);
             }
+            liberarDispositivoPorCodigo(codigo);
             return true;
         } finally {
             lockCola.unlock();
@@ -253,6 +299,7 @@ public class GestorColas {
         if (turno != null && !turno.getDni().isEmpty()) {
             dniActivos.remove(turno.getDni(), codigo);
         }
+        liberarDispositivoPorCodigo(codigo);
         return true;
     }
 
@@ -372,6 +419,8 @@ public class GestorColas {
             estadosTurnos.clear();
             registroTurnos.clear();
             dniActivos.clear();
+            dispositivosActivos.clear();
+            codigoADispositivo.clear();
             codigosAtendidosUnicos.clear();
             preferencialesSeguidos = 0;
             totalEnAtencion.set(0);

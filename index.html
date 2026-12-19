@@ -854,12 +854,16 @@
         return;
       }
       if (!res.ok) {
-        if (res.status === 409 && res.existingTicket) {
+        if ((res.status === 409 || res.status === 429) && res.existingTicket) {
           const prefs = Core.getStudentPrefs();
           prefs.activeStudentCode = res.existingTicket.code;
           prefs.recentCodes = [res.existingTicket.code, ...prefs.recentCodes.filter(c => c !== res.existingTicket.code)].slice(0, 12);
           Core.saveStudentPrefs(prefs);
-          Core.showToast('Ya tienes un turno activo', res.reason, 'warning');
+          Core.showToast(
+            res.status === 429 ? 'Límite por dispositivo (HTTP 429)' : 'Ya tienes un turno activo',
+            res.reason,
+            'warning'
+          );
           renderEstudianteView();
           switchStudentSection('seguimiento');
           return;
@@ -1303,6 +1307,20 @@
           <div class="text-xs sm:text-sm"><strong>Sala de espera al máximo (100 cupos):</strong> Espera unos minutos mientras las ventanillas atienden para solicitar tu turno.</div>
         `;
         btnSubmit.disabled = true;
+      } else if (st.deviceActiveCode && Core.getTicket(st.deviceActiveCode) && ['EN_COLA', 'LLAMANDO', 'ATENDIENDO'].includes(Core.getTicket(st.deviceActiveCode).status)) {
+        const devCode = st.deviceActiveCode;
+        banner.className = 'rounded-xl border border-amber-300 bg-lnv-amberSoft/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-950';
+        banner.innerHTML = `
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-lnv-amber shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <div class="text-xs sm:text-sm"><strong>Este dispositivo ya tiene el turno activo ${Core.escapeHtml(devCode)}.</strong> No se permite emitir otro turno desde el mismo navegador mientras siga activo (incluso cambiando el DNI · protección atómica HTTP 429).</div>
+          </div>
+          <button type="button" onclick="focusExistingStudentTicket('${Core.escapeHtml(devCode)}')"
+            class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
+            Ver mi turno
+          </button>
+        `;
+        btnSubmit.disabled = false;
       } else {
         banner.classList.add('hidden');
         btnSubmit.disabled = false;
